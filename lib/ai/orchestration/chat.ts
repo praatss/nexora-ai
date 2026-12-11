@@ -149,7 +149,7 @@ export async function handleChatRequest(req: Request, env: ServerEnv, deps: Chat
     const admitted = await guard.admit({
       sessionId,
       ip: deps.clientIp ?? clientIp(req),
-      estimatedTokens: estimateTokens(system.length, contextChars, env.AI_MAX_OUTPUT_TOKENS),
+      estimatedTokens: estimateTokens(system.length, contextChars, env.TOKEN_RESERVE_OUTPUT ?? env.AI_MAX_OUTPUT_TOKENS),
     });
     if (!admitted.ok) {
       if (admitted.retryAfterSeconds) responseHeaders.set("retry-after", String(admitted.retryAfterSeconds));
@@ -177,7 +177,13 @@ export async function handleChatRequest(req: Request, env: ServerEnv, deps: Chat
     providerOptions: provider.providerOptions,
     // Stops generation when the user presses Stop / closes the tab, or on timeout.
     abortSignal: AbortSignal.any([req.signal, timeoutSignal]),
-    onEnd: release,
+    onEnd: ({ totalUsage: u }) => {
+      release();
+      // Token counts only (never content) so limits can be sized from real usage.
+      console.info(
+        `[chat] usage input=${u.inputTokens ?? "?"} output=${u.outputTokens ?? "?"} reasoning=${u.outputTokenDetails?.reasoningTokens ?? "?"}`,
+      );
+    },
     onAbort: release,
     onError: ({ error }) => {
       release();

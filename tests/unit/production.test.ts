@@ -301,6 +301,18 @@ describe("public usage limits", () => {
     expect((await second.json()).reason).toBe("global-limit");
   });
 
+  it("reserves TOKEN_RESERVE_OUTPUT instead of the full output cap when configured", async () => {
+    fetchMock.mockImplementation(async () => groqStream("ok"));
+    // ~900 system tokens + 200 reserved output per request fits twice in 3,000.
+    const env = productionEnv({ TOKEN_BUDGET_GLOBAL_PER_DAY: "3000", TOKEN_RESERVE_OUTPUT: "200" });
+    const guard = guardFor(env);
+    for (const ip of ["8.8.8.1", "8.8.8.2"]) {
+      const res = await handleChatRequest(productionRequest(hi()), env, { guard, clientIp: ip });
+      expect(res.status).toBe(200);
+      await readUIStream(res);
+    }
+  });
+
   it("allows only one generation at a time per guest", async () => {
     const guard = guardFor();
     const input = { sessionId: "s1", ip: "6.6.6.6", estimatedTokens: 10 };

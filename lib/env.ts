@@ -67,6 +67,12 @@ const envSchema = z.object({
   RATE_LIMIT_GLOBAL_PER_DAY: z.coerce.number().int().min(1).default(300),
   /** Application-wide estimated token allowance per day (reserved before each request). */
   TOKEN_BUDGET_GLOBAL_PER_DAY: z.coerce.number().int().min(1_000).default(180_000),
+  /**
+   * Output tokens reserved per request when checking the daily budget. Defaults
+   * to AI_MAX_OUTPUT_TOKENS (worst case); set it to typical measured usage to
+   * serve more visitors. The provider's own limits remain the hard backstop.
+   */
+  TOKEN_RESERVE_OUTPUT: z.coerce.number().int().min(0).optional(),
 });
 
 type ParsedEnv = z.infer<typeof envSchema>;
