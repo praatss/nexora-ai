@@ -11,11 +11,13 @@
 ![Next.js](https://img.shields.io/badge/Next.js-16-000?logo=nextdotjs)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
 
-**Live demo:** _deployment pending. The link will appear here once it's verified._
+### [**→ Try NEXORA live: nexora-ai-puce-two.vercel.app**](https://nexora-ai-puce-two.vercel.app)
 
 </div>
 
 ![NEXORA landing page](docs/screenshots/landing.png)
+
+![A real NEXORA conversation on the live site](docs/screenshots/conversation.png)
 
 ## What is NEXORA?
 
@@ -36,9 +38,11 @@ Visitors don't install anything, create an account or bring an API key. They ope
 
 Not yet available: agents, tools, web search, file uploads, accounts and memory. These are on the [roadmap](docs/ROADMAP.md).
 
-| Chat workspace | Light theme | Mobile |
+| Welcome | Light theme | Mobile |
 | --- | --- | --- |
-| ![Chat](docs/screenshots/chat-welcome.png) | ![Light theme](docs/screenshots/landing-light.png) | ![Mobile chat](docs/screenshots/mobile-chat.png) |
+| ![Chat welcome](docs/screenshots/chat-welcome.png) | ![Light theme](docs/screenshots/conversation-light.png) | ![Mobile chat](docs/screenshots/mobile-chat.png) |
+
+_Screenshots were captured from the live site; the conversations are real responses to sample prompts._
 
 ## Technology
 

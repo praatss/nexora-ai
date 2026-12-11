@@ -6,9 +6,12 @@
  *   npm run demo:on
  *   npm run demo:status
  *
- * Needs the production Redis credentials in your shell or .env.local
- * (UPSTASH_REDIS_REST_URL/TOKEN or KV_REST_API_URL/TOKEN). Get them with:
- *   npx vercel env pull .env.local --environment=production
+ * Needs the production Redis credentials (UPSTASH_REDIS_REST_URL/TOKEN or
+ * KV_REST_API_URL/TOKEN). Keep them out of .env.local (which would switch your
+ * dev server to production mode):
+ *   npx vercel env pull .env.vercel-production --environment=production
+ *   node --env-file=.env.vercel-production scripts/demo-switch.mjs off
+ *   rm .env.vercel-production
  * For a permanent shutdown, set PUBLIC_DEMO_ENABLED=false in Vercel and redeploy.
  */
 import { readFileSync, existsSync } from "node:fs";

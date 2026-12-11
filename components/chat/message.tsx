@@ -156,7 +156,14 @@ function AssistantMessage({
       <div className="min-w-0 flex-1">
         {text && (
           <div className="prose-nexora text-[15px] leading-relaxed">
-            <Streamdown plugins={plugins} isAnimating={isStreaming} shikiTheme={["github-light", "github-dark"]}>
+            <Streamdown
+              plugins={plugins}
+              isAnimating={isStreaming}
+              shikiTheme={["github-light", "github-dark"]}
+              // No nested scroll boxes: tall tables and code flow with the conversation.
+              tableMaxHeight={0}
+              codeBlockMaxHeight={0}
+            >
               {text}
             </Streamdown>
           </div>

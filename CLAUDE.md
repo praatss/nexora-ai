@@ -6,14 +6,14 @@ NEXORA AI ("Intelligence, reimagined.") is an open-source AI assistant: a Next.j
 
 ## Current priority
 
-Phases 1–4 are complete: local foundation, cloud migration, redesign and public protection. Publication and deployment status is in `docs/DEPLOYMENT.md`. **Next: Phase 7, Agent Studio.**
+Phases 1–6 are complete. The site is live at https://nexora-ai-puce-two.vercel.app (Vercel project `notprats-projects/nexora-ai`; pushes to `main` deploy automatically). **Next: Phase 7, Agent Studio.**
 
 ## Commands
 
 - `npm run dev`: dev server on 127.0.0.1:3000. Use `AI_PROVIDER=mock` for no model, `AI_PROVIDER=groq` + `GROQ_API_KEY` for cloud, or local Ollama.
 - `npm run lint`, `npm run typecheck`, `npm test` (Vitest), `npm run test:e2e` (build + Playwright).
 - `npm run check`: everything. Run it before declaring work done.
-- `npm run demo:off` / `demo:on` / `demo:status`: production kill switch (needs Redis credentials in `.env.local`).
+- Production kill switch: `node --env-file=.env.vercel-production scripts/demo-switch.mjs off|on|status`. Pull that file with `npx vercel env pull .env.vercel-production --environment=production`, and never put production values in `.env.local`.
 
 ## Architecture in one breath
 

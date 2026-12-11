@@ -15,11 +15,27 @@ Nothing in production touches the developer's computer, a local Ollama, localhos
 
 | | |
 | --- | --- |
-| Live site | _Pending: filled in once the deployment is verified_ |
+| Live site | https://nexora-ai-puce-two.vercel.app (verified 12 December 2026) |
+| Vercel project | `notprats-projects/nexora-ai`, connected to GitHub `main` |
 | Repository | https://github.com/praatss/nexora-ai |
 | Hosting | Vercel Hobby (free) |
 | AI provider | GroqCloud, free plan, `openai/gpt-oss-20b` |
 | Rate limiting | Upstash Redis, free plan (via the Vercel Marketplace) |
+
+### Production verification (12 December 2026)
+
+| Check | Result |
+| --- | --- |
+| `/`, `/chat`, `/about`, `/privacy`, `/terms`, icon and social image over HTTPS, with no login wall | ✅ all 200, HSTS and security headers present |
+| `/api/health` with the demo disabled, then enabled | ✅ `disabled`, then `ready`. No secrets in the response |
+| Real chat, `openai/gpt-oss-20b` on GroqCloud | ✅ first text in 0.5–1.5 s; a 4,000-character answer completed in about 1.6 s; no reasoning leaked; correct self-identification |
+| Six quick messages from one guest | ✅ 5 answered, 6th refused with HTTP 429 and `retry-after` before reaching Groq |
+| Kill switch (`demo:off` / `demo:on`) | ✅ 503 "switched off", then restored |
+| Cross-origin POST / non-JSON POST | ✅ 403 / 415 |
+| **Independence test:** local dev server and local Ollama stopped, then a production chat | ✅ answered (first text in 0.55 s). Inference runs on GroqCloud via Vercel; the developer's computer is not involved |
+| Real browser, desktop and phone (Playwright against production) | ✅ landing, chat, streaming, theme switching; no console errors; no horizontal overflow on mobile |
+
+The Mac was not physically switched off during testing. The architecture, though, has no dependency on it: no process, tunnel or endpoint on the computer is used in production.
 
 ## Deploy your own instance
 
@@ -70,7 +86,7 @@ Vercel protects preview URLs with Vercel Authentication by default. Because `GRO
 
 | Task | How |
 | --- | --- |
-| Turn chat off instantly | `npx vercel env pull .env.local --environment=production`, then `npm run demo:off` (`npm run demo:on` to restore) |
+| Turn chat off instantly | `npx vercel env pull .env.vercel-production --environment=production`, then `node --env-file=.env.vercel-production scripts/demo-switch.mjs off` (`on` to restore, `status` to check). Delete the file afterwards; it's git-ignored but holds credentials |
 | Turn chat off permanently | Set `PUBLIC_DEMO_ENABLED=false` in Vercel and redeploy |
 | Change limits | Edit the `RATE_LIMIT_*` and `TOKEN_BUDGET_GLOBAL_PER_DAY` variables, then redeploy |
 | Change the model | Edit `AI_MODEL` (check it's a *production* model on https://console.groq.com/docs/models), update `modelAttribution` in `config/app.config.ts`, then redeploy |

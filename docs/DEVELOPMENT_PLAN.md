@@ -6,7 +6,7 @@ This document is the project's memory: where we are, what's verified, and why th
 
 | | |
 | --- | --- |
-| **Current phase** | Phase 6, public deployment (see the deployment status below) |
+| **Current phase** | Phase 6 complete: NEXORA is live. Next: Phase 7, Agent Studio |
 | **Last updated** | 12 December 2026 |
 | **Production stack** | Vercel (Next.js) · GroqCloud `openai/gpt-oss-20b` · Upstash Redis rate limiting |
 | **Local development** | Node 22+, optional Ollama, or `AI_PROVIDER=mock` |
@@ -19,8 +19,8 @@ This document is the project's memory: where we are, what's verified, and why th
 | 2. Cloud migration | ✅ Complete: Groq provider; production refuses local, private and mock providers |
 | 3. Premium product design | ✅ Complete: brand identity, landing page, About/Privacy/Terms, redesigned chat |
 | 4. Public access protection | ✅ Complete: guest sessions, per-guest/IP/global limits, token budget, kill switch, fail-closed |
-| 5. Open-source publication | See "Deployment status" |
-| 6. Public deployment | See "Deployment status" |
+| 5. Open-source publication | ✅ Complete: https://github.com/praatss/nexora-ai (public, MIT, CI passing) |
+| 6. Public deployment | ✅ Complete: https://nexora-ai-puce-two.vercel.app (Vercel + GroqCloud + Upstash, verified) |
 | 7. Agent Studio | Not started |
 | 8. Intelligent tools | Not started |
 | 9. Cloud accounts and knowledge | Not started |

@@ -30,7 +30,7 @@ To add a new provider, add a case to `resolveProvider()` in `lib/ai/providers/in
 
 Production uses Upstash Redis (`UPSTASH_REDIS_REST_*` or `KV_REST_API_*`). The checks, in order, are:
 
-1. Kill switch (`npm run demo:off` / `demo:on`)
+1. Kill switch (`scripts/demo-switch.mjs`, see DEPLOYMENT.md)
 2. Per-guest and per-IP limits per minute and per day
 3. One generation at a time per guest
 4. Global requests per minute and per day, plus an estimated daily token budget
