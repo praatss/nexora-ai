@@ -5,6 +5,9 @@ import { useCallback, useEffect, useState } from "react";
 export interface ProviderHealth {
   mode?: "local" | "hosted";
   status: "ready" | "unreachable" | "model-missing" | "mock" | "unchecked" | "misconfigured" | "loading";
+  /** Context window Ollama allocated, known only while the model is loaded. */
+  contextLength?: number;
+  contextWarning?: boolean;
   provider?: {
     id: string;
     label: string;

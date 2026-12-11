@@ -21,7 +21,7 @@ brew install node ollama
 ## 2. Start Ollama and download a model
 
 ```bash
-ollama serve          # keeps running; use a separate terminal, or open the Ollama desktop app instead
+OLLAMA_CONTEXT_LENGTH=16384 ollama serve   # keeps running; use a separate terminal (see "Context window" below)
 ollama pull qwen3:4b  # about 2.5 GB, downloaded once
 ollama run qwen3:4b "Say hello"   # optional sanity check (type /bye to exit)
 ```
@@ -48,15 +48,29 @@ echo 'OLLAMA_MODEL=llama3.2:3b' >> .env.local
 # restart npm run dev
 ```
 
-Rough guidance for Apple Silicon or other machines (always check the model page for current sizes and licences):
+Models below were checked on ollama.com/library on 12 December 2026. Tags and sizes change, so re-check before pulling.
 
-| RAM | Suggested starting models | Notes |
+| Model tag | Download | Notes |
 | --- | --- | --- |
-| 8 GB | `qwen3:1.7b`, `llama3.2:3b`, `gemma3:1b` | Fast, but limited reasoning |
-| 16 GB | `qwen3:4b` (default), `qwen3:8b`, `gemma3:4b` | A good balance |
-| 32 GB+ | `qwen3:14b`, `gpt-oss:20b`, `mistral-small` | Better quality, slower |
+| `qwen3:4b` (default) | 2.5 GB | "Thinking" build (2507). Good quality for its size, but slow: replies took 20–110 s on an M4 with 16 GB, because it reasons first |
+| `qwen3:4b-instruct` | 2.5 GB | Non-thinking build of the same size. Should answer much faster. **Recommended if speed matters** (not yet tested with NEXORA) |
+| `qwen3:1.7b` | 1.4 GB | For 8 GB machines. Limited quality |
+| `qwen3:8b` | 5.2 GB | Better quality, needs about 16 GB of RAM |
+| `llama3.2:3b` | 2.0 GB | Meta's Llama licence. Tools capable |
+| `gemma3:4b` | 3.4 GB | Gemma Terms of Use. Accepts images (NEXORA doesn't use vision yet) |
+| `gpt-oss:20b` | 14 GB | Apache 2.0, thinking model. Needs 16 GB or more and will be tight on 16 GB |
 
-Don't download very large models (30B+) unless you know your machine can run them. See the model sizes at https://ollama.com/library.
+Don't download very large models (30B+) unless you know your machine can run them.
+
+### Context window (important)
+
+Ollama gives models a **4,096-token** context window by default. The prompt, conversation history, hidden thinking and the answer all have to fit inside it, and older messages are silently dropped when they don't. Start Ollama with a bigger window:
+
+```bash
+OLLAMA_CONTEXT_LENGTH=16384 ollama serve
+```
+
+With the Ollama desktop app, set the context length in its settings instead. With `qwen3:4b`, a 16k window uses about 5 GB of memory. NEXORA shows a warning above the composer if the loaded model has less than 8,192 tokens.
 
 **Licences:** each model has its own licence. Check with `ollama show <model> --license` before using a model commercially.
 
@@ -86,7 +100,9 @@ npm run check               # lint + typecheck + all tests
 | Sidebar shows **Ollama not reachable** | Start Ollama (`ollama serve` or the desktop app). Check with `curl http://127.0.0.1:11434/api/tags`. |
 | **Model not installed** | `ollama pull <model>` using the name in `OLLAMA_MODEL`. `ollama list` shows what's installed. |
 | First reply is very slow | The model loads into memory on first use (10–30 s). Later replies are faster. |
-| Answers stop mid-sentence | Raise `AI_MAX_OUTPUT_TOKENS` in `.env.local`. |
+| Answers stop mid-sentence, or a "length limit" notice appears | Raise `AI_MAX_OUTPUT_TOKENS` in `.env.local`, or switch to `qwen3:4b-instruct` (no thinking tokens). |
+| Warning about the context window | Restart Ollama with `OLLAMA_CONTEXT_LENGTH=16384`. |
+| Replies take a minute or more | That's `qwen3:4b` thinking. Try `qwen3:4b-instruct`. |
 | "The model took too long" | Use a smaller model, or raise `AI_REQUEST_TIMEOUT_MS`. |
 | "Invalid server configuration" in the server log | A value in `.env.local` is malformed. The log names the variable. |
 | Port 3000 in use | `npm run dev -- -p 3001` |

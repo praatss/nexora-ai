@@ -12,6 +12,8 @@ import { MockLanguageModelV4 } from "ai/test";
  *   `mock:error`     — the model fails, to exercise error handling end to end.
  *   `mock:reasoning` — the model emits a private reasoning channel first, to
  *                      prove reasoning is never streamed to the browser.
+ *   `mock:length`    — the model "thinks" and hits the token limit before
+ *                      producing any answer text.
  */
 
 export const MOCK_LABEL = "[Mock provider — not a real AI response]";
@@ -41,6 +43,23 @@ export function createMockModel() {
       const text = lastUserText(options.prompt);
       if (text.includes("mock:error")) {
         throw new Error("Mock provider failure requested by test.");
+      }
+      if (text.includes("mock:length")) {
+        return {
+          stream: simulateReadableStream({
+            chunks: [
+              { type: "reasoning-start" as const, id: "r1" },
+              { type: "reasoning-delta" as const, id: "r1", delta: "thinking…" },
+              { type: "reasoning-end" as const, id: "r1" },
+              {
+                type: "finish" as const,
+                finishReason: { unified: "length" as const, raw: "length" },
+                logprobs: undefined,
+                usage,
+              },
+            ],
+          }),
+        };
       }
       const reply = `${MOCK_LABEL}\n\nYou said: **${text.slice(0, 200)}**\n\nThis deterministic reply exists so the interface can be tested without a model.`;
       const words = reply.split(/(?<= )/);

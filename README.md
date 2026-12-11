@@ -35,7 +35,7 @@ Requirements: **Node.js 20.9+** (developed on Node 26), **Ollama**, and roughly 
 ```bash
 # 1. Install and start Ollama (macOS shown; see docs/SETUP.md for other systems)
 brew install ollama
-ollama serve                 # leave this running in its own terminal, or open the Ollama app
+OLLAMA_CONTEXT_LENGTH=16384 ollama serve   # leave running in its own terminal
 
 # 2. Download the default model (~2.5 GB)
 ollama pull qwen3:4b
@@ -91,7 +91,8 @@ The browser never sees model endpoints, API keys or the system prompt. More deta
 - **Hosted mode is deliberately disabled.** With `APP_MODE=hosted`, the chat API returns 503 until authentication and persistent rate limiting exist.
 - **No tools, web search, files or memory yet.** The assistant is told this and should say so rather than pretend.
 - **Small local models make mistakes.** `qwen3:4b` is fast and light but can be wrong or inconsistent. Larger models give better answers if your hardware allows.
-- **Thinking takes time.** `qwen3` reasons before answering, so expect a few seconds of "Thinking…" before text appears.
+- **Thinking takes time.** `qwen3:4b` reasons before answering. Real replies took 20–110 s on an M4 with 16 GB. `qwen3:4b-instruct` is a faster, non-thinking alternative (see [SETUP](docs/SETUP.md#choosing-a-model)).
+- **Ollama's default context window is small (4,096 tokens).** Start it with `OLLAMA_CONTEXT_LENGTH=16384`; NEXORA warns you if the window is too small.
 
 ## Licensing
 

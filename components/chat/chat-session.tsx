@@ -33,9 +33,11 @@ export function readableError(error: Error): string {
 interface ChatSessionProps {
   conversationId: string;
   health: ProviderHealth;
+  /** Called after each response so model status (e.g. context window) stays current. */
+  onResponseSettled?: () => void;
 }
 
-export function ChatSession({ conversationId, health }: ChatSessionProps) {
+export function ChatSession({ conversationId, health, onResponseSettled }: ChatSessionProps) {
   const agent = generalAssistant;
   const initial = useMemo(() => conversationStore.load(conversationId), [conversationId]);
   const [input, setInput] = useState("");
@@ -50,6 +52,7 @@ export function ChatSession({ conversationId, health }: ChatSessionProps) {
       [agent.id],
     ),
     experimental_throttle: 50,
+    onFinish: () => onResponseSettled?.(),
   });
 
   const isBusy = status === "submitted" || status === "streaming";
@@ -172,6 +175,13 @@ export function ChatSession({ conversationId, health }: ChatSessionProps) {
             {health.status === "unreachable"
               ? "Ollama isn't reachable. Start it (open the Ollama app or run `ollama serve`) — messages will fail until it's running."
               : `The model "${health.provider?.modelId}" isn't installed. Run \`ollama pull ${health.provider?.modelId}\`.`}
+          </p>
+        )}
+        {!modelBlocked && health.contextWarning && (
+          <p role="status" className="mx-auto mb-2 max-w-3xl rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs">
+            Ollama is giving this model only {health.contextLength?.toLocaleString("en-AU")} tokens of context, so long
+            conversations will lose earlier messages. Restart Ollama with <code>OLLAMA_CONTEXT_LENGTH=16384</code> (see
+            docs/SETUP.md).
           </p>
         )}
         <Composer

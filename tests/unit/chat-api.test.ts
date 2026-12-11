@@ -36,6 +36,24 @@ describe("POST /api/chat", () => {
     expect(raw).not.toContain("PRIVATE_REASONING_MARKER");
   });
 
+  it("rejects non-JSON requests so other websites can't post without a CORS preflight", async () => {
+    const req = new Request("http://localhost/api/chat", {
+      method: "POST",
+      headers: { "content-type": "text/plain" },
+      body: chatBody([{ role: "user", text: "hi" }]),
+    });
+    const res = await handleChatRequest(req, testEnv());
+    expect(res.status).toBe(415);
+  });
+
+  it("reports when a response hit the length limit", async () => {
+    const res = await handleChatRequest(chatRequest(chatBody([{ role: "user", text: "mock:length" }])), testEnv());
+    const { text, raw } = await readUIStream(res);
+    expect(text).toBe("");
+    expect(raw).toContain('"messageMetadata":{"finishReason":"length"}');
+    expect(raw).not.toContain("thinking…");
+  });
+
   it("rejects malformed JSON", async () => {
     const res = await handleChatRequest(chatRequest("{not json"), testEnv());
     expect(res.status).toBe(400);

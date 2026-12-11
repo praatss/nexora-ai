@@ -34,7 +34,7 @@ function Workspace() {
   const [activeId, setActiveId] = useState(() => newConversationId());
   const [sidebarOpen, setSidebarOpen] = useState(() => window.matchMedia("(min-width: 768px)").matches);
   const [theme, setTheme] = useState<"dark" | "light">(readTheme);
-  const { health } = useProviderStatus();
+  const { health, refresh: refreshHealth } = useProviderStatus();
 
   const isMobile = () => !window.matchMedia("(min-width: 768px)").matches;
   const select = (id: string) => {
@@ -102,7 +102,7 @@ function Workspace() {
             </>
           )}
         </header>
-        <ChatSession key={activeId} conversationId={activeId} health={health} />
+        <ChatSession key={activeId} conversationId={activeId} health={health} onResponseSettled={refreshHealth} />
       </main>
     </div>
   );

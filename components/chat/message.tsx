@@ -137,23 +137,46 @@ function AssistantMessage({
   onRegenerate,
 }: Pick<MessageProps, "message" | "isStreaming" | "isLastAssistant" | "canAct" | "onRegenerate">) {
   const text = messageText(message);
+  const finishReason = (message.metadata as { finishReason?: string } | undefined)?.finishReason;
+  const notice = isStreaming
+    ? undefined
+    : !text.trim()
+      ? finishReason === "length"
+        ? "The model used its whole length limit while thinking and produced no answer. Try regenerating, asking for something shorter, or raising AI_MAX_OUTPUT_TOKENS."
+        : finishReason
+          ? "The model returned an empty response. Try regenerating."
+          : "Stopped before any answer was produced."
+      : finishReason === "length"
+        ? "This response was cut off because it reached the length limit."
+        : undefined;
+
   return (
     <div className="group flex gap-3" data-testid="assistant-message">
       <LogoMark className="mt-0.5 size-7 shrink-0" />
       <div className="min-w-0 flex-1">
-        <div className="prose-nexora text-[15px] leading-relaxed">
-          <Streamdown plugins={plugins} isAnimating={isStreaming} shikiTheme={["github-light", "github-dark"]}>
-            {text}
-          </Streamdown>
-        </div>
-        {!isStreaming && text && (
+        {text && (
+          <div className="prose-nexora text-[15px] leading-relaxed">
+            <Streamdown plugins={plugins} isAnimating={isStreaming} shikiTheme={["github-light", "github-dark"]}>
+              {text}
+            </Streamdown>
+          </div>
+        )}
+        {notice && (
+          <p
+            data-testid="response-notice"
+            className="mt-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-muted-foreground"
+          >
+            {notice}
+          </p>
+        )}
+        {!isStreaming && (
           <div
             className={cn(
               "mt-1 flex transition-opacity",
               isLastAssistant ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100",
             )}
           >
-            <CopyButton text={text} />
+            {text && <CopyButton text={text} />}
             {isLastAssistant && canAct && (
               <IconButton label="Regenerate response" onClick={onRegenerate}>
                 <RefreshCw className="size-4" />

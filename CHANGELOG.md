@@ -16,5 +16,8 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - Dark/light themes and a responsive mobile layout.
 - `/api/health` endpoint reporting provider status without exposing endpoints.
 - Hosted mode fails closed until auth and rate limiting exist.
-- Vitest (33) and Playwright (9) test suites; GitHub Actions CI workflow.
+- Length-limit and empty-answer notices driven by `finishReason` metadata.
+- `/api/health` reports Ollama's allocated context window; the UI warns below 8k tokens.
+- Chat API requires `application/json` (415 otherwise); a bad `.env.local` returns a clean error.
+- Vitest (35) and Playwright (11) test suites; GitHub Actions CI workflow.
 - Documentation: README, CLAUDE.md, SECURITY, CONTRIBUTING, and docs/ (plan, architecture, setup, deployment, roadmap, agent and tool development).

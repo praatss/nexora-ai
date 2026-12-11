@@ -101,3 +101,20 @@ test("rejects client-sent system prompts at the API", async ({ request }) => {
   });
   expect(res.status()).toBe(400);
 });
+
+test("explains an empty answer when the model hits its length limit while thinking", async ({ page }) => {
+  await composer(page).fill("mock:length");
+  await composer(page).press("Enter");
+  await expect(page.getByTestId("response-notice")).toContainText("length limit while thinking");
+  await expect(page.getByRole("button", { name: "Regenerate response" })).toBeVisible();
+});
+
+test("never executes HTML that appears in a response", async ({ page }) => {
+  // The mock echoes the user's text into its Markdown reply, so this HTML reaches the renderer.
+  await composer(page).fill('<img src=x onerror="window.__nexoraXss=1"> <script>window.__nexoraXss=2</script>');
+  await composer(page).press("Enter");
+  await expect(page.getByRole("button", { name: "Regenerate response" })).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => (window as unknown as { __nexoraXss?: number }).__nexoraXss)).toBeUndefined();
+  await expect(page.getByTestId("assistant-message").locator("img[onerror], script")).toHaveCount(0);
+});

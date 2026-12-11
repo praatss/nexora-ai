@@ -32,3 +32,28 @@ export async function checkProviderStatus(env: ServerEnv): Promise<ProviderStatu
 export function normaliseModelName(name: string): string {
   return name.includes(":") ? name : `${name}:latest`;
 }
+
+/** Below this, a thinking model plus history plus answer will not fit comfortably. */
+export const RECOMMENDED_OLLAMA_CONTEXT = 8_192;
+
+/**
+ * Context window Ollama allocated for the model, if it is currently loaded.
+ * Ollama defaults to a small window (4,096 tokens) unless OLLAMA_CONTEXT_LENGTH
+ * is set, and silently drops older tokens when a prompt overflows it.
+ */
+export async function loadedContextLength(env: ServerEnv): Promise<number | undefined> {
+  if (env.AI_PROVIDER !== "ollama") return undefined;
+  try {
+    const res = await fetch(`${env.OLLAMA_BASE_URL.replace(/\/+$/, "")}/api/ps`, {
+      signal: AbortSignal.timeout(2_000),
+      cache: "no-store",
+    });
+    if (!res.ok) return undefined;
+    const body = (await res.json()) as { models?: { name?: string; context_length?: number }[] };
+    const wanted = normaliseModelName(env.OLLAMA_MODEL);
+    const model = (body.models ?? []).find((m) => normaliseModelName(m.name ?? "") === wanted);
+    return typeof model?.context_length === "number" ? model.context_length : undefined;
+  } catch {
+    return undefined;
+  }
+}

@@ -29,6 +29,13 @@ export async function handleChatRequest(req: Request, env: ServerEnv): Promise<R
     );
   }
 
+  // Requiring JSON forces browsers to send a CORS preflight for cross-site
+  // requests, so other websites can't silently drive the local model.
+  const contentType = req.headers.get("content-type") ?? "";
+  if (!/^application\/json\b/i.test(contentType)) {
+    return jsonError(415, "Requests must be sent as application/json.");
+  }
+
   const contentLength = Number(req.headers.get("content-length") ?? 0);
   if (contentLength > MAX_BODY_BYTES) return jsonError(413, "Request is too large.");
 
@@ -98,6 +105,8 @@ export async function handleChatRequest(req: Request, env: ServerEnv): Promise<R
       stream: result.stream,
       // Model "thinking" is private working, not part of the answer.
       sendReasoning: false,
+      // Lets the UI explain truncated or empty answers (e.g. thinking used the whole budget).
+      messageMetadata: ({ part }) => (part.type === "finish" ? { finishReason: part.finishReason } : undefined),
       onError: (error) =>
         describeChatError(error, { provider: provider.id, modelId: provider.modelId }),
     }),
