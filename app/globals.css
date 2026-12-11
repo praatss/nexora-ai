@@ -1,26 +1,133 @@
 @import "tailwindcss";
+@import "katex/dist/katex.min.css";
+@import "streamdown/styles.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@source "../node_modules/streamdown/dist/*.js";
+@source "../node_modules/@streamdown/code/dist/*.js";
+@source "../node_modules/@streamdown/math/dist/*.js";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Brand tokens. Change these to re-skin NEXORA.
+ * Dark is the default theme; `.light` on <html> switches to the light palette.
+ * Names follow shadcn/ui conventions because Streamdown relies on them.
+ */
+:root,
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.16 0.012 265);        /* deep charcoal */
+  --foreground: oklch(0.95 0.01 265);
+  --surface: oklch(0.2 0.025 265);            /* dark navy */
+  --surface-raised: oklch(0.24 0.03 268);
+  --card: var(--surface);
+  --card-foreground: var(--foreground);
+  --muted: oklch(0.26 0.025 266);
+  --muted-foreground: oklch(0.72 0.025 265);
+  --border: oklch(0.32 0.03 268);
+  --input: oklch(0.32 0.03 268);
+  --primary: oklch(0.66 0.19 285);            /* indigo-violet accent */
+  --primary-foreground: oklch(0.99 0 0);
+  --accent: oklch(0.72 0.16 300);
+  --ring: oklch(0.7 0.17 285);
+  --danger: oklch(0.7 0.18 25);
+  --success: oklch(0.75 0.15 155);
+  --warning: oklch(0.8 0.14 80);
+  --brand-gradient: linear-gradient(135deg, oklch(0.66 0.19 280), oklch(0.7 0.18 310));
+  --radius: 0.75rem;
+}
+
+.light {
+  color-scheme: light;
+  --background: oklch(0.985 0.004 265);
+  --foreground: oklch(0.2 0.02 265);
+  --surface: oklch(1 0 0);
+  --surface-raised: oklch(0.97 0.008 265);
+  --card: var(--surface);
+  --card-foreground: var(--foreground);
+  --muted: oklch(0.95 0.01 265);
+  --muted-foreground: oklch(0.48 0.03 265);
+  --border: oklch(0.9 0.012 265);
+  --input: oklch(0.9 0.012 265);
+  --primary: oklch(0.52 0.2 285);
+  --primary-foreground: oklch(0.99 0 0);
+  --accent: oklch(0.56 0.2 305);
+  --ring: oklch(0.55 0.2 285);
+  --danger: oklch(0.55 0.2 25);
+  --success: oklch(0.55 0.15 155);
+  --warning: oklch(0.6 0.14 70);
+  --brand-gradient: linear-gradient(135deg, oklch(0.52 0.2 280), oklch(0.56 0.2 310));
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-ring: var(--ring);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --radius-lg: var(--radius);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html,
+body {
+  height: 100%;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+.brand-gradient {
+  background-image: var(--brand-gradient);
+}
+
+.brand-gradient-text {
+  background-image: var(--brand-gradient);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+/* Soft glow behind the welcome screen. */
+.welcome-glow {
+  background:
+    radial-gradient(60% 50% at 50% 0%, color-mix(in oklch, var(--primary) 22%, transparent), transparent 70%),
+    radial-gradient(40% 40% at 80% 20%, color-mix(in oklch, var(--accent) 12%, transparent), transparent 70%);
+}
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
 }
