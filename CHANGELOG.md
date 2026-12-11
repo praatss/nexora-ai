@@ -2,6 +2,24 @@
 
 All notable changes to this project are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en-AU/1.1.0/).
 
+## [0.2.0] — 2026-12-12
+
+### Added — Phases 2–4: cloud migration, premium redesign, public protection
+
+- GroqCloud provider (`openai/gpt-oss-20b`, low reasoning effort) via `@ai-sdk/groq`; Ollama Cloud support.
+- `APP_MODE=production`, which fails closed without a cloud provider, Upstash Redis, `SESSION_SECRET` and `PUBLIC_DEMO_ENABLED=true`. It refuses mock and local/private endpoints.
+- Signed guest sessions; per-guest, per-IP and global rate limits; estimated daily token budget; one generation at a time per guest; Redis kill switch (`npm run demo:off`).
+- Same-origin check, no provider retries in production, 60 s function cap, friendly messages for provider 401/429/413/400/timeouts.
+- System prompt names the real model and host, and forbids invented targets and deadlines.
+- New brand identity: palette, geometric N logo, favicon, banner, generated social image.
+- Landing page, About, Privacy and Usage terms pages; chat moved to `/chat` with a top bar, model status, search, settings dialog and six suggestion cards.
+- 62 Vitest and 19 Playwright tests; docs for cloud configuration and deployment.
+
+### Changed
+
+- `HOSTED_AI_MODEL` replaced by `AI_MODEL`. `APP_MODE=hosted` is accepted as an alias for `production`.
+- Commit history re-authored with the GitHub noreply address before publication.
+
 ## [0.1.0] — 2026-12-12
 
 ### Added — Milestone 1: minimum viable chatbot

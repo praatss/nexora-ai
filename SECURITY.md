@@ -4,21 +4,21 @@
 
 Please **do not** open a public issue for security problems.
 
-Report privately through GitHub's **"Report a vulnerability"** button (Security → Advisories) on this repository. If that isn't available, contact the maintainer through the address on their GitHub profile. Include steps to reproduce, the impact, and the affected version or commit.
+Report privately through GitHub's **Security → Report a vulnerability** on this repository. Include steps to reproduce, the impact, and the affected commit or URL. You can expect an acknowledgement within 7 days. Please allow reasonable time for a fix before disclosing publicly.
 
-You can expect an acknowledgement within 7 days. Please allow reasonable time for a fix before disclosing publicly.
+## Current security posture
 
-## Scope and current posture
+- **Secrets stay on the server.** Provider keys, Redis credentials and the session secret come from server environment variables and are never sent to the browser. A browser test scans the shipped bundles.
+- **The model and endpoint are chosen by the server.** Production refuses local and private-network inference endpoints, and the mock provider.
+- **Fail closed.** If any production safeguard is missing, or if the rate-limit store errors or times out, chat requests are refused.
+- **Public usage protection.** Signed guest sessions; per-guest, per-IP and global request limits; an estimated daily token budget; one generation at a time per guest; an instant kill switch.
+- **Request hygiene.** JSON only, same-origin `Origin` check in production, body size cap, zod validation, and client-sent `system` messages rejected.
+- **Output rendering.** Markdown is rendered with HTML hardening. Raw HTML from the model is not executed.
+- **Privacy.** Conversation content isn't logged or stored on the server. History stays in the visitor's browser. Messages are sent to the configured AI provider (GroqCloud in the public deployment) to generate replies.
+- **No tools.** The assistant has no web access, file access, code execution or external actions.
 
-NEXORA is at an early stage (Milestone 1) and is designed to run **locally, for a single user**.
+## Known limitations
 
-- Hosted mode is disabled by design. The chat API returns 503 until authentication and rate limiting exist.
-- Model endpoints and API keys are read only from server environment variables and are never sent to the browser.
-- The system prompt is built on the server, and client-sent `system` messages are rejected.
-- The model has no tools, file access, web access or code execution.
-- Conversations are stored in the user's browser (localStorage). Anyone with access to that browser profile can read them.
-- Ollama has no authentication. Keep it bound to `127.0.0.1` and never expose it to a network.
-
-## Data and third parties
-
-In local mode with Ollama, prompts and responses stay on your computer. If you configure a hosted provider (`AI_PROVIDER=openai-compatible`), messages are sent to that provider and are subject to its data-retention policy.
+- Someone rotating many IP addresses can use up the global daily allowance (denial of service). The provider's free-plan limits stop this from turning into charges.
+- Guest identity relies on a cookie plus IP. There are no accounts yet.
+- Automated tests and reviews reduce risk but don't prove the absence of vulnerabilities.

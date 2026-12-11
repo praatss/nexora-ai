@@ -6,101 +6,74 @@ This document is the project's memory: where we are, what's verified, and why th
 
 | | |
 | --- | --- |
-| **Current milestone** | Milestone 1 complete. Next is **Milestone 2: customisable agents** |
+| **Current phase** | Phase 6, public deployment (see the deployment status below) |
 | **Last updated** | 12 December 2026 |
-| **Runs on** | macOS (Apple M4, 16 GB), Node 26.15, Ollama 0.40.21, `qwen3:4b` |
+| **Production stack** | Vercel (Next.js) · GroqCloud `openai/gpt-oss-20b` · Upstash Redis rate limiting |
+| **Local development** | Node 22+, optional Ollama, or `AI_PROVIDER=mock` |
 
-## Environment assessment (Milestone 0)
+## Phases
 
-The environment was inspected on 12 December 2026:
+| Phase | Status |
+| --- | --- |
+| 1. Local foundation | ✅ Complete: streaming chat, Markdown/code/maths, history, themes, mobile, local Ollama |
+| 2. Cloud migration | ✅ Complete: Groq provider; production refuses local, private and mock providers |
+| 3. Premium product design | ✅ Complete: brand identity, landing page, About/Privacy/Terms, redesigned chat |
+| 4. Public access protection | ✅ Complete: guest sessions, per-guest/IP/global limits, token budget, kill switch, fail-closed |
+| 5. Open-source publication | See "Deployment status" |
+| 6. Public deployment | See "Deployment status" |
+| 7. Agent Studio | Not started |
+| 8. Intelligent tools | Not started |
+| 9. Cloud accounts and knowledge | Not started |
+| 10. Advanced AI ecosystem | Not started |
 
-- macOS 27.2.1 on an Apple M4 (10 cores, 16 GB RAM), with about 131 GB of free disk.
-- Already present: Git 2.54, Homebrew 7.0, GitHub CLI 2.101 and Python 3.15.
-- Missing: Node.js and Ollama. Both were installed with Homebrew (`brew install node ollama`). Ollama runs with `ollama serve`, bound to 127.0.0.1, and was **not** registered as a login service.
-- Docker is not installed. It isn't needed until the optional self-hosting work in Milestone 7.
-- Model: `qwen3:4b` (2.5 GB) was pulled. It suits 16 GB of RAM comfortably.
-- No existing project. The app was created fresh in `~/nexora-ai` with a local Git repository. Nothing has been pushed anywhere.
+## Deployment status
 
-## Milestone 1: minimum viable chatbot (complete)
+The current state is kept in [`DEPLOYMENT.md`](DEPLOYMENT.md#current-deployment), which records the live URL, the date it was verified and the smoke-test results.
 
-| Requirement | Status | Where |
-| --- | --- | --- |
-| Next.js + TypeScript + Tailwind app | ✅ | `app/`, `components/` |
-| Ollama integration with configurable model | ✅ | `lib/ai/providers/index.ts`, `.env.example` |
-| Real-time streaming | ✅ verified with `qwen3:4b` | `lib/ai/orchestration/chat.ts` |
-| Multi-turn context with limits | ✅ | `lib/ai/context.ts` |
-| General Assistant personality, platform policy kept separate | ✅ | `lib/ai/agents/` |
-| Original branding from central config | ✅ | `config/app.config.ts`, `app/globals.css`, `components/brand/logo.tsx` |
-| Responsive UI (sidebar drawer on mobile) | ✅ | `components/layout/` |
-| Markdown, tables, code highlighting and copy, maths | ✅ | Streamdown in `components/chat/message.tsx` |
-| Copy, regenerate, stop, edit-and-resend | ✅ | `components/chat/` |
-| History: titles, new, rename, delete, export (.md/.txt) | ✅ localStorage | `lib/storage/` |
-| Clear errors when the model or Ollama is unavailable, with retry | ✅ | `lib/ai/errors.ts`, `/api/health` |
-| Private reasoning never shown | ✅ tested | `sendReasoning: false` |
-| Hosted mode fails closed | ✅ tested | `handleChatRequest` |
-| Mock provider for tests (labelled, local only) | ✅ | `lib/ai/providers/mock.ts` |
-| Optional hosted OpenAI-compatible provider | ⚠️ Implemented and config-tested, **not** tested against a live endpoint | `lib/ai/providers/index.ts` |
-| CI workflow | ⚠️ Written, not yet run on GitHub (repo not pushed) | `.github/workflows/ci.yml` |
-
-### Verification record (12 December 2026)
+## Verification record
 
 | Check | Result |
 | --- | --- |
-| `npm run lint` | ✅ no warnings |
-| `npm run typecheck` | ✅ |
-| `npm test`: 35 Vitest tests (config, providers, prompt, context window, API validation, JSON content-type, errors, reasoning leak, length-limit metadata, Ollama unreachable via refused port, export) | ✅ all pass |
-| `npm run build` (production) | ✅ |
-| Playwright: 11 tests (10 desktop, 1 mobile), run against the production build with the mock provider. Includes raw HTML in responses not executing, and the empty answer at the length limit being explained | ✅ all pass |
-| **Real model**: `curl` to `/api/chat` with `qwen3:4b`, streamed in about 12 s including thinking. No reasoning in the output | ✅ manual |
-| **Real model in browser**: table, code block and project plan rendered. Screenshots are in `docs/screenshots/` | ✅ manual |
-| **Real model, unmodified welcome prompts plus brief Example 6** (`qwen3:4b`, 16k context): all finished with `stop`. Times: plan 63 s, quantum 112 s, brainstorm 94 s, team email 36 s, "send this email" 20 s | ✅. Example 6 drafted the email and said it cannot send it |
-| **Ollama context window** measured with `ollama ps` and the server log: the default is **4,096 tokens**. Restarted with `OLLAMA_CONTEXT_LENGTH=16384`, confirmed via `/api/ps` | ✅. The UI now warns when the window is under 8k |
+| `npm run lint` and `npm run typecheck` | ✅ |
+| `npm test`: 62 Vitest tests. Covers config, providers, the production readiness gate, private-endpoint refusal, guest sessions, Groq streaming/401/429/400/timeout (fetch stubbed, no paid calls), the reasoning leak, same-origin checks, guest/IP/global limits, the token budget, concurrency, the kill switch, Redis failing closed, and cancellation releasing the guest lock | ✅ |
+| `npm run test:e2e`: 19 Playwright tests (desktop and mobile) against the production build with the mock provider | ✅ |
+| `npm run build` | ✅ |
+| Secret scan of every commit, client-bundle scan and `npm audit` | ✅ no findings |
 
-Brief scenarios covered so far: 1 (launches), 2 (streamed reply), 3 (Ollama unavailable), 4 (context), 13 (no credentials in the client), 14 (build), 15 (mobile) and 16 (unsafe hosted activation blocked). The others belong to later milestones.
-
-### Manual smoke test against a real model
-
-1. Run `ollama serve`, then `ollama list` and check that `qwen3:4b` appears.
-2. Run `npm run dev` and open http://127.0.0.1:3000. The sidebar should show **Model ready**.
-3. Ask *"Explain quantum computing in a way a beginner can understand."* The reply should stream, with no visible reasoning text.
-4. Ask a follow-up such as *"Give me a shorter version."* It should use the earlier context.
-5. Stop Ollama (Ctrl+C in its terminal) and send a message. A "can't reach Ollama" error should appear, with a **Retry** button, and your message should still be there.
-6. Restart Ollama and click **Retry**. The reply should complete.
-
-### Observations from real-model testing
-
-- `qwen3:4b` is a thinking build, which makes it slow (20–110 s per reply on an M4 with 16 GB). The non-thinking `qwen3:4b-instruct` (same size) should be much faster. It hasn't been downloaded or tested yet; that's the owner's choice.
-- Small-model mistakes were seen: an off-by-one-week date ("Friday is 11 December" when that day had already passed), and illustrative targets in the project plan (for example "reduce time-to-productivity by 30%"). Milestone 2's Project & Operations Assistant should mark unknowns as assumptions, and Milestone 3's date tool will help with dates.
+Earlier real-model results (Phase 1, local `qwen3:4b`): replies took 20–110 s, mostly hidden "thinking". That slowness is a large part of why production uses Groq with low reasoning effort.
 
 ## Decision log
 
 | # | Decision | Why |
 | --- | --- | --- |
-| D1 | **Built on `create-next-app` + AI SDK, not the Vercel Chatbot template.** | The template (v3.1, Apache-2.0) needs Postgres, Redis, Vercel Blob, AI Gateway and next-auth just to boot, and its build runs DB migrations. That contradicts "minimise local infrastructure". We kept its choices where they help: AI SDK v7, Streamdown for markdown, and the same Next/React majors. |
-| D2 | **Ollama via `@ai-sdk/openai-compatible`** pointed at `OLLAMA_BASE_URL/v1`. | It's first-party, maintained alongside the AI SDK, avoids a community dependency, and works for hosted OpenAI-compatible APIs too (Ollama Cloud, OpenRouter, Groq). |
-| D3 | **Keep qwen3 thinking on and drop it server-side** (`sendReasoning: false`). | We tested it: with `reasoning_effort: none` or `think: false`, `qwen3:4b` writes its chain of thought *into the answer*. With thinking on, Ollama returns reasoning in a separate field, which the provider maps to reasoning parts that we don't forward. |
-| D4 | **Conversations stored in browser localStorage** in local mode. | This needs no database for Milestone 1 and keeps data on the user's machine. Milestone 4 replaces it with Supabase for hosted multi-user use. |
-| D5 | **No component library (shadcn not installed).** | The UI needed only a few primitives. Hand-written Tailwind components keep dependencies down. This can be revisited for Agent Studio forms in Milestone 2. |
-| D6 | **Hosted mode returns 503 from the chat API.** | Public operation without auth and persistent rate limits would be unsafe. Failing closed is required by the brief. |
-| D7 | **Mock provider refused outside `APP_MODE=local`**, and every reply is prefixed "[Mock provider — not a real AI response]". | Tests need determinism, but a mock must never be mistaken for real AI. |
-| D8 | **Conversation titles derived from the first message**, not generated by the model. | This avoids hidden model calls for trivial work. |
-| D9 | **Dev and prod servers bound to 127.0.0.1.** | They aren't reachable from the local network by default. |
-| D11 | **Recommend `OLLAMA_CONTEXT_LENGTH=16384` and warn in the UI**, rather than shrinking app limits to fit 4k. | 4k can't hold a thinking model's reasoning plus history. Users get a clear, verifiable fix instead of silent truncation. |
-| D12 | **Chat API accepts only `application/json`** (otherwise 415). | Stops other websites from driving the local model with no-preflight cross-site POSTs. |
-| D10 | **MIT licence** for NEXORA's code. | It's compatible with every dependency (MIT, Apache-2.0, ISC). Model licences are documented separately. |
+| D1 | Built on `create-next-app` + AI SDK, not the Vercel Chatbot template. | The template needs Postgres, Redis, Blob and an auth server just to boot. |
+| D2 | Ollama via `@ai-sdk/openai-compatible`. | First-party, and also works for Ollama Cloud. |
+| D3 | Model reasoning is always dropped server-side (`sendReasoning: false`). | Private reasoning is never shown to users. |
+| D4 | Conversation history lives in browser localStorage. | No database is needed for the public launch. Synced accounts come in Phase 9. |
+| D5 | Hand-written Tailwind components; native `<dialog>` for settings. | The UI is small. The native dialog gives focus trapping and Escape handling with no dependency. |
+| D6 | **GroqCloud `openai/gpt-oss-20b`** as the production model, with `reasoning_effort: low`. | Fast, Apache-2.0, a production (not preview) model on Groq's free tier. The Llama models on Groq are "contact sales", and the only Qwen is a preview model. |
+| D7 | `@ai-sdk/groq` instead of the generic OpenAI-compatible adapter. | First-party. Supports `reasoningEffort` and parses Groq's separate reasoning channel. |
+| D8 | **Production fails closed.** It requires a cloud provider, Redis, `SESSION_SECRET` and `PUBLIC_DEMO_ENABLED=true`. | A misconfiguration should mean "unavailable", never "unprotected" or "fake". |
+| D9 | Limits are sized to Groq's free tier: 30 RPM, 1,000 RPD, 8K TPM and 200K TPD per organisation. Defaults are 6 requests/min and 300/day globally, plus a 180K estimated-token daily budget. | 8K tokens per minute is the binding constraint. Each request reserves roughly the system prompt, context and 1,536 output tokens. |
+| D10 | `@upstash/ratelimit` timeouts are treated as **denials**. | The SDK allows requests through on timeout by default. |
+| D11 | Guest identity is a random UUID cookie signed with HMAC; the IP comes from Vercel's `x-real-ip` (via `@vercel/functions`) only when running on Vercel. | Clients can't choose their identity. Forwarded headers aren't trusted elsewhere. |
+| D12 | Production requires a same-origin `Origin` header on chat requests, and only `application/json` is accepted. | Stops other sites from spending the quota. |
+| D13 | No provider retries in production (`maxRetries: 0`); function cap of 60 s. | Retrying a 429 burns quota. Groq replies in seconds. |
+| D14 | The system prompt names the actual model and host, and forbids invented targets and deadlines. | `gpt-oss` otherwise tends to claim it's ChatGPT. Phase 1 testing showed invented "30%" targets. |
+| D15 | Instant kill switch through a Redis key (`npm run demo:off`) as well as the `PUBLIC_DEMO_ENABLED` env flag. | Lets the owner stop spending without a redeploy. |
+| D16 | Commits are authored with the GitHub noreply address. | Keeps the owner's personal email out of the public history. |
 
-## Known issues and outstanding tasks
+## Known limitations
 
-- The CI workflow hasn't run yet because there's no GitHub remote. It needs a first push, with approval.
-- `.env.local` isn't required; the defaults work. A hosted deploy would need real configuration (see `DEPLOYMENT.md`).
-- `repositoryUrl` in `config/app.config.ts` is a placeholder until the GitHub repo exists.
-- No in-process rate limiting exists yet. That's acceptable for a single local user, but it's required before hosted mode (Milestone 6).
-- The client-side input limit (8,000 characters) is hard-coded to match the server default. If you change `CHAT_MAX_INPUT_CHARS`, the server still enforces it, and the UI will show the server's error message.
+- Rate limiting is per guest cookie, per IP and global. A determined attacker who rotates IPs can still use up the **global** daily allowance. That denies service to others, but it can't cause unexpected charges while the Groq account stays on the free plan.
+- The token budget is an *estimate*, reserved before each request. Actual usage isn't reconciled afterwards.
+- Conversations don't sync between devices.
+- The public site and the model can be wrong. Small models occasionally make date or arithmetic mistakes.
+- If Groq changes its free-tier limits or retires `gpt-oss-20b`, update `AI_MODEL` and the limits.
 
-## Next steps (Milestone 2)
+## Next steps (Phase 7: Agent Studio)
 
-1. Agent schema (zod) based on the brief's example: id, name, description, version, instructions, personality, language, temperature, tools (allow-list), memoryEnabled and visibility.
-2. Project & Operations Assistant as a second built-in profile, with an agent selector in the composer.
-3. Agent Studio: create, edit, duplicate, delete and reset agents, with a live test pane. Persist to localStorage for now.
-4. JSON import and export, validated as untrusted data. Strip unknown fields and reject executable content and credentials.
-5. Server-side check that an agent's model and tools never exceed what the server allows.
+1. Agent schema (zod): name, description, instructions, personality, temperature, tools allow-list and visibility.
+2. Project & Operations Assistant as a second built-in agent, plus an agent selector in the composer.
+3. Agent Studio UI: create, edit, duplicate, delete, a live test pane, and JSON import/export validated as untrusted data.
+4. Server-side validation of client-sent agent configs. The platform policy is always prepended.

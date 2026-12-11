@@ -36,7 +36,9 @@ cp .env.example .env.local   # optional; edit to change the model or limits
 npm run dev
 ```
 
-Open http://127.0.0.1:3000. The sidebar footer shows whether the model is ready.
+Open http://127.0.0.1:3000 for the landing page, or http://127.0.0.1:3000/chat for the chat. The status pill in the chat's top bar shows whether the model is ready.
+
+**No Ollama?** You can develop against the cloud instead: set `AI_PROVIDER=groq` and `GROQ_API_KEY` in `.env.local` (see [CLOUD.md](CLOUD.md)), or use `AI_PROVIDER=mock` for a labelled test double.
 
 ## Choosing a model
 
@@ -52,7 +54,7 @@ Models below were checked on ollama.com/library on 12 December 2026. Tags and si
 
 | Model tag | Download | Notes |
 | --- | --- | --- |
-| `qwen3:4b` (default) | 2.5 GB | "Thinking" build (2507). Good quality for its size, but slow: replies took 20–110 s on an M4 with 16 GB, because it reasons first |
+| `qwen3:4b` (default) | 2.5 GB | "Thinking" build (2507). Good quality for its size, but slow: replies took 20–110 s on a 16 GB Apple-silicon laptop, because it reasons first |
 | `qwen3:4b-instruct` | 2.5 GB | Non-thinking build of the same size. Should answer much faster. **Recommended if speed matters** (not yet tested with NEXORA) |
 | `qwen3:1.7b` | 1.4 GB | For 8 GB machines. Limited quality |
 | `qwen3:8b` | 5.2 GB | Better quality, needs about 16 GB of RAM |

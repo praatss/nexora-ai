@@ -1,68 +1,65 @@
 # Architecture
 
-NEXORA keeps a deliberately small architecture: one Next.js application with clear internal layers. There are no microservices, message brokers or background workers.
+One Next.js application with clear internal layers. There are no microservices, queues or background workers.
 
 ## Request flow
 
 ```
 ┌──────────────────────── Browser ────────────────────────┐
-│ components/layout/chat-app.tsx   sidebar, theme, layout │
-│ components/chat/chat-session.tsx useChat() (AI SDK UI)  │
-│ lib/storage/*                    localStorage history   │
+│ /            landing page (static)                       │
+│ /chat        chat workspace: useChat() + localStorage    │
+│ /about /privacy /terms   information pages (static)      │
 └───────────────┬────────────────────────▲────────────────┘
-                │ POST /api/chat         │ UI message stream (SSE)
+                │ POST /api/chat (JSON)  │ UI message stream (SSE)
                 ▼                        │
-┌──────────────────────── Server (Next.js route handlers) ──────────────────┐
-│ app/api/chat/route.ts  →  lib/ai/orchestration/chat.ts                    │
-│   1. fail closed if APP_MODE=hosted                                       │
-│   2. size limit + zod validation (lib/validation/chat.ts)                 │
-│   3. text-only user/assistant turns; reject client "system" messages      │
-│   4. select agent profile (lib/ai/agents/profiles.ts)                     │
-│   5. build system prompt: platform policy → runtime context → agent       │
-│   6. trim history to limits (lib/ai/context.ts)                           │
-│   7. streamText() with token cap, timeout, user-abort signal              │
-│   8. stream text only (reasoning dropped); map errors to safe messages    │
-│                                                                           │
-│ app/api/health/route.ts → provider info (no URLs/keys) + Ollama probe     │
+┌────────────── Vercel function: lib/ai/orchestration/chat.ts ──────────────┐
+│  1. production readiness gate (fail closed)        lib/security/production│
+│  2. JSON content type + same-origin + body size                           │
+│  3. zod validation; reject client "system" messages lib/validation/chat   │
+│  4. guest session (signed cookie) + IP              lib/security/session  │
+│  5. usage guard: kill switch → guest/IP limits → one-at-a-time lock →     │
+│     global limits + token budget (Upstash Redis)   lib/security/usage-guard│
+│  6. system prompt: platform policy → runtime context (date, model) → agent│
+│  7. trim history (lib/ai/context.ts) → streamText() with token cap,       │
+│     timeout, abort on Stop, no retries in production                      │
+│  8. stream text only (reasoning dropped); safe error messages             │
 └───────────────┬───────────────────────────────────────────────────────────┘
                 ▼
 ┌──────────── Provider layer (lib/ai/providers, server-only) ───────────────┐
-│ ollama            → @ai-sdk/openai-compatible → OLLAMA_BASE_URL/v1        │
-│ openai-compatible → hosted endpoint + key from env (untested live)        │
-│ mock              → deterministic, labelled, APP_MODE=local only          │
+│ groq              → @ai-sdk/groq → api.groq.com           (production)    │
+│ ollama            → local Ollama, or Ollama Cloud over https              │
+│ openai-compatible → any hosted OpenAI-style API                           │
+│ mock              → deterministic, labelled; APP_MODE=local only          │
 └───────────────────────────────────────────────────────────────────────────┘
 ```
 
-## Layers and where they live
+`GET /api/health` reports the mode, model and readiness. It never calls the AI provider or Redis, and never returns URLs or keys.
 
-| Layer | Responsibility | Code |
-| --- | --- | --- |
-| Presentation | Chat UI, history, theme, responsive layout | `app/page.tsx`, `app/layout.tsx`, `components/` |
-| Application | Validation, limits, orchestration, streaming, errors | `app/api/*`, `lib/ai/orchestration/`, `lib/validation/`, `lib/ai/errors.ts` |
-| Agent intelligence | Profiles, layered system prompt, context window | `lib/ai/agents/`, `lib/ai/context.ts` |
-| Model provider | Provider selection, capabilities, health | `lib/ai/providers/` |
-| Data | Local conversation storage (Supabase in Milestone 4) | `lib/storage/` |
-| Configuration | Validated server env, public branding | `lib/env.ts`, `config/app.config.ts` |
-| Security | Enforced in each layer (see below) | — |
+## Layers
+
+| Layer | Code |
+| --- | --- |
+| Presentation | `app/` (pages), `components/site` (landing), `components/chat`, `components/layout`, `components/brand` |
+| Application | `app/api/*`, `lib/ai/orchestration`, `lib/validation`, `lib/ai/errors.ts` |
+| Agent intelligence | `lib/ai/agents` (profiles, layered system prompt), `lib/ai/context.ts` |
+| Model provider | `lib/ai/providers` |
+| Security | `lib/security` (production gate, network checks, sessions, usage guard) |
+| Data | Browser localStorage (`lib/storage`) and Redis counters (no conversation content) |
+| Configuration | `lib/env.ts` (server, validated), `config/app.config.ts` (public branding) |
 
 ## Security boundaries
 
-- **Server-only modules.** `lib/env.ts` and `lib/ai/providers/*` import `server-only`, so the build fails if a client component imports them. An E2E test confirms that no server config appears in the shipped HTML or JS.
-- **The system prompt is server-built.** Platform policy always comes first and is the same for every agent. The client cannot send `system` messages.
-- **No client-controlled endpoints.** Extra fields such as `baseURL` or `model` in the request body are ignored (this is tested).
-- **Limits.** Request body ≤ 1 MB, input ≤ `CHAT_MAX_INPUT_CHARS`, history ≤ `CHAT_MAX_HISTORY_MESSAGES`/`CHAT_MAX_CONTEXT_CHARS`, output ≤ `AI_MAX_OUTPUT_TOKENS`, and the request times out after `AI_REQUEST_TIMEOUT_MS`. Stopping in the UI aborts generation on the server.
-- **Safe errors.** Provider errors are mapped to fixed messages and never include URLs, keys or response bodies (this is tested).
-- **Rendering.** Markdown is rendered by Streamdown, which uses `rehype-harden`. Raw HTML from the model isn't executed.
-- **Headers.** `X-Frame-Options: DENY`, `nosniff`, a strict referrer policy, and a permissions policy.
-- **Local binding.** The dev/prod servers and Ollama listen on 127.0.0.1 only.
+- **Server-only modules.** `lib/env.ts`, `lib/ai/providers/*` and `lib/security/*` import `server-only`. Browser tests check that no server config appears in shipped HTML or JS.
+- **The server picks the model and endpoint.** Extra request fields such as `model` and `baseURL` are ignored (this is tested). Production refuses local and private-network endpoints, and the mock provider.
+- **Platform policy always comes first** in the system prompt, and agents can't remove it.
+- **Fail closed.** A missing configuration, Redis error or Redis timeout all mean "unavailable", never "unprotected".
+- **Limits** apply to input size, history, output tokens, duration (60 s), requests per guest, IP and globally, and estimated daily tokens.
+- **Rendering.** Streamdown with `rehype-harden`. Raw HTML in model output isn't executed (this is tested).
+- **Privacy.** Conversation content is never logged. Redis stores only counters keyed by guest ID and IP, and they expire within a day.
+- **Headers.** `X-Frame-Options: DENY`, `nosniff`, a strict referrer policy and a permissions policy.
 
-## Data
+## Extension points
 
-In local mode, each conversation is stored as `nexora:conversation:<id>` in localStorage, alongside an index (`nexora:conversations`) and the theme preference. Nothing is stored on the server. Ollama processes prompts locally, and no data leaves the machine unless a hosted provider is configured.
-
-## Extension points (planned)
-
-- **Agents (Milestone 2):** profiles become validated JSON configs. The orchestrator already selects a profile by `agentId`.
-- **Tools (Milestone 3):** a tool registry passed to `streamText({ tools, stopWhen })`, with permission checks in code before `execute`. See `TOOL_DEVELOPMENT.md`.
-- **Accounts and storage (Milestone 4):** Supabase Auth and Postgres with row-level security replace localStorage behind the same conversation interface.
-- **Knowledge (Milestone 5):** pgvector retrieval, run before the model call and filtered by user and workspace.
+- **Agents (Phase 7):** profiles become validated configs. The orchestrator already selects a profile by `agentId`.
+- **Tools (Phase 8):** a registry passed to `streamText({ tools })`, with permissions checked in code. See `TOOL_DEVELOPMENT.md`.
+- **Accounts and knowledge (Phase 9):** auth and a database replace localStorage behind the same conversation interface.
