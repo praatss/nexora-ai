@@ -62,6 +62,7 @@ The Mac was not physically switched off during testing. The architecture, though
 | `GROQ_API_KEY` | your Groq key. Set it for **Production only**, so preview deployments can't spend quota |
 | `SESSION_SECRET` | 32+ random characters (`openssl rand -base64 48`) |
 | `PUBLIC_DEMO_ENABLED` | `true` when you're ready to open the chat |
+| `TOKEN_RESERVE_OUTPUT` | `800` (typical output, measured; see "Real daily capacity") |
 | `KV_REST_API_URL` / `KV_REST_API_TOKEN` | added by the Upstash integration |
 
 Optional: the `RATE_LIMIT_*` and `TOKEN_BUDGET_GLOBAL_PER_DAY` variables tune the limits (see `.env.example`).
@@ -88,7 +89,8 @@ Vercel protects preview URLs with Vercel Authentication by default. Because `GRO
 | --- | --- |
 | Turn chat off instantly | `npx vercel env pull .env.vercel-production --environment=production`, then `node --env-file=.env.vercel-production scripts/demo-switch.mjs off` (`on` to restore, `status` to check). Delete the file afterwards; it's git-ignored but holds credentials |
 | Turn chat off permanently | Set `PUBLIC_DEMO_ENABLED=false` in Vercel and redeploy |
-| Change limits | Edit the `RATE_LIMIT_*` and `TOKEN_BUDGET_GLOBAL_PER_DAY` variables, then redeploy |
+| Change limits | Edit the `RATE_LIMIT_*`, `TOKEN_BUDGET_GLOBAL_PER_DAY` and `TOKEN_RESERVE_OUTPUT` variables, then redeploy |
+| Check token usage | `npx vercel logs <production-url> --since 1h` and look for `[chat] usage` lines (counts only, never content) |
 | Change the model | Edit `AI_MODEL` (check it's a *production* model on https://console.groq.com/docs/models), update `modelAttribution` in `config/app.config.ts`, then redeploy |
 | View usage | Groq console → Usage; Upstash console → database metrics; Vercel → Usage |
 | Roll back | Vercel → Deployments → pick a previous deployment → **Promote to Production** (or `npx vercel rollback`) |
@@ -97,7 +99,18 @@ Vercel protects preview URLs with Vercel Authentication by default. Because `GRO
 
 - **Vercel Hobby:** free. If usage goes over, the project is paused, not billed.
 - **Groq Free plan:** free. When a limit is hit, requests return HTTP 429, which NEXORA shows as "very busy, try again in a minute". There are no automatic charges unless the account is upgraded. If you do upgrade, set a spend limit in the Groq console.
-- **Upstash Free:** 500K commands/month. A chat request uses roughly 10 commands, so the default ceiling of 300 requests/day stays well below that.
+- **Upstash Free:** 500K commands/month. A chat request uses roughly 10 commands, so even 300 requests/day (≈90K commands/month) stays well below that. Upstash doesn't document what happens if the free plan is exceeded; NEXORA treats Redis errors as "unavailable", never "unprotected".
 - **NEXORA's own ceilings** apply before any provider call: per-guest (5/min, 20/day), per-IP (8/min, 40/day), global (6/min, 300/day) and an estimated 180K tokens/day.
+
+### Real daily capacity (measured)
+
+Production logs (token counts only) show that a typical chat uses about **610 input tokens** (mostly the system prompt) and **25–760 output tokens**, including about 5–11 reasoning tokens at low effort. Each request reserves `(system + context characters) ÷ 4 + TOKEN_RESERVE_OUTPUT (800)` against the 180K daily token budget:
+
+| Conversation | Reserved per message | Messages per day (all visitors) |
+| --- | --- | --- |
+| Short, new conversation | ≈ 1,500 tokens | **≈ 120** |
+| Long conversation (8,000 characters of history) | ≈ 3,500 tokens | **≈ 50** |
+
+So the **token budget, not the 300-request cap, is the limit that applies in practice**. Daily windows reset at **00:00 UTC** (11:00 am Sydney time in summer). To serve more people, raise `TOKEN_BUDGET_GLOBAL_PER_DAY` towards Groq's free 200K/day, or move to a paid Groq plan with a spend limit (which needs your approval).
 
 Nothing in this setup creates a recurring commitment or uses a paid plan. Check the providers' current terms before relying on them.

@@ -2,9 +2,9 @@
 /**
  * Instantly turn NEXORA's public chat off or on, without redeploying.
  *
- *   npm run demo:off      # visitors see "the public demo is switched off"
- *   npm run demo:on
- *   npm run demo:status
+ *   node scripts/demo-switch.mjs off      # visitors see "the public demo is switched off"
+ *   node scripts/demo-switch.mjs on
+ *   node scripts/demo-switch.mjs status
  *
  * Needs the production Redis credentials (UPSTASH_REDIS_REST_URL/TOKEN or
  * KV_REST_API_URL/TOKEN). Keep them out of .env.local (which would switch your

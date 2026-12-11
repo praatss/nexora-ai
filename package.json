@@ -1,6 +1,6 @@
 {
   "name": "nexora-ai",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "scripts": {
     "dev": "next dev -H 127.0.0.1",
@@ -11,10 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "next build && playwright test",
-    "check": "npm run lint && npm run typecheck && npm run test && npm run test:e2e",
-    "demo:on": "node scripts/demo-switch.mjs on",
-    "demo:off": "node scripts/demo-switch.mjs off",
-    "demo:status": "node scripts/demo-switch.mjs status"
+    "check": "npm run lint && npm run typecheck && npm run test && npm run test:e2e"
   },
   "dependencies": {
     "@ai-sdk/groq": "^4.0.94",

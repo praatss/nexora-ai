@@ -8,12 +8,14 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 - GroqCloud provider (`openai/gpt-oss-20b`, low reasoning effort) via `@ai-sdk/groq`; Ollama Cloud support.
 - `APP_MODE=production`, which fails closed without a cloud provider, Upstash Redis, `SESSION_SECRET` and `PUBLIC_DEMO_ENABLED=true`. It refuses mock and local/private endpoints.
-- Signed guest sessions; per-guest, per-IP and global rate limits; estimated daily token budget; one generation at a time per guest; Redis kill switch (`npm run demo:off`).
+- Signed guest sessions; per-guest, per-IP and global rate limits; estimated daily token budget; one generation at a time per guest; Redis kill switch (`scripts/demo-switch.mjs`).
 - Same-origin check, no provider retries in production, 60 s function cap, friendly messages for provider 401/429/413/400/timeouts.
 - System prompt names the real model and host, and forbids invented targets and deadlines.
 - New brand identity: palette, geometric N logo, favicon, banner, generated social image.
 - Landing page, About, Privacy and Usage terms pages; chat moved to `/chat` with a top bar, model status, search, settings dialog and six suggestion cards.
-- 62 Vitest and 19 Playwright tests; docs for cloud configuration and deployment.
+- 63 Vitest and 19 Playwright tests; docs for cloud configuration and deployment.
+- Token usage logging (counts only) and `TOKEN_RESERVE_OUTPUT`, calibrated from production measurements.
+- Live at https://nexora-ai-puce-two.vercel.app, deployed automatically from GitHub `main`.
 
 ### Changed
 

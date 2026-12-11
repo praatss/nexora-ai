@@ -53,7 +53,7 @@ _Screenshots were captured from the live site; the conversations are real respon
 | Rendering | Streamdown (streaming Markdown, Shiki code highlighting, KaTeX maths) |
 | Protection | Upstash Redis + `@upstash/ratelimit` |
 | Hosting | Vercel, deployed from GitHub |
-| Tests | Vitest (62 unit and API tests), Playwright (19 browser tests), GitHub Actions |
+| Tests | Vitest (63 unit and API tests), Playwright (19 browser tests), GitHub Actions |
 
 ## How it works
 
@@ -127,7 +127,7 @@ npm run check       # everything
 
 ## Known limitations
 
-- The public demo has fair-use limits, which are sized to the AI provider's free tier. When they're reached, NEXORA asks you to try again later.
+- The public demo runs on free tiers and can answer roughly 120 short messages a day across all visitors (fewer for long conversations). When a limit is reached, NEXORA asks you to try again later. Limits reset daily at 00:00 UTC.
 - Conversations don't sync between devices yet.
 - AI responses can be wrong. The model has no internet access and can't take actions.
 

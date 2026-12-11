@@ -43,9 +43,13 @@ function isSameOrigin(req: Request): boolean {
   }
 }
 
-/** Rough token estimate (≈3 characters per token) used to reserve budget before calling the provider. */
-export function estimateTokens(systemChars: number, contextChars: number, maxOutputTokens: number): number {
-  return Math.ceil((systemChars + contextChars) / 3) + maxOutputTokens;
+/**
+ * Token estimate used to reserve budget before calling the provider.
+ * ≈4 characters per token matched production measurements for gpt-oss-20b
+ * (2,646-character system prompt → 610 input tokens measured, 662 estimated).
+ */
+export function estimateTokens(systemChars: number, contextChars: number, outputTokens: number): number {
+  return Math.ceil((systemChars + contextChars) / 4) + outputTokens;
 }
 
 /**

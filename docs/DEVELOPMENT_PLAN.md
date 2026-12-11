@@ -35,7 +35,7 @@ The current state is kept in [`DEPLOYMENT.md`](DEPLOYMENT.md#current-deployment)
 | Check | Result |
 | --- | --- |
 | `npm run lint` and `npm run typecheck` | ✅ |
-| `npm test`: 62 Vitest tests. Covers config, providers, the production readiness gate, private-endpoint refusal, guest sessions, Groq streaming/401/429/400/timeout (fetch stubbed, no paid calls), the reasoning leak, same-origin checks, guest/IP/global limits, the token budget, concurrency, the kill switch, Redis failing closed, and cancellation releasing the guest lock | ✅ |
+| `npm test`: 63 Vitest tests. Covers config, providers, the production readiness gate, private-endpoint refusal, guest sessions, Groq streaming/401/429/400/timeout (fetch stubbed, no paid calls), the reasoning leak, same-origin checks, guest/IP/global limits, the token budget, concurrency, the kill switch, Redis failing closed, and cancellation releasing the guest lock | ✅ |
 | `npm run test:e2e`: 19 Playwright tests (desktop and mobile) against the production build with the mock provider | ✅ |
 | `npm run build` | ✅ |
 | Secret scan of every commit, client-bundle scan and `npm audit` | ✅ no findings |
@@ -54,19 +54,19 @@ Earlier real-model results (Phase 1, local `qwen3:4b`): replies took 20–110 s,
 | D6 | **GroqCloud `openai/gpt-oss-20b`** as the production model, with `reasoning_effort: low`. | Fast, Apache-2.0, a production (not preview) model on Groq's free tier. The Llama models on Groq are "contact sales", and the only Qwen is a preview model. |
 | D7 | `@ai-sdk/groq` instead of the generic OpenAI-compatible adapter. | First-party. Supports `reasoningEffort` and parses Groq's separate reasoning channel. |
 | D8 | **Production fails closed.** It requires a cloud provider, Redis, `SESSION_SECRET` and `PUBLIC_DEMO_ENABLED=true`. | A misconfiguration should mean "unavailable", never "unprotected" or "fake". |
-| D9 | Limits are sized to Groq's free tier: 30 RPM, 1,000 RPD, 8K TPM and 200K TPD per organisation. Defaults are 6 requests/min and 300/day globally, plus a 180K estimated-token daily budget. | 8K tokens per minute is the binding constraint. Each request reserves roughly the system prompt, context and 1,536 output tokens. |
+| D9 | Limits are sized to Groq's free tier: 30 RPM, 1,000 RPD, 8K TPM and 200K TPD per organisation. Defaults are 6 requests/min and 300/day globally, plus a 180K estimated-token daily budget. Each request reserves `chars ÷ 4 + TOKEN_RESERVE_OUTPUT (800)`, calibrated from production logs (about 610 input and 25–760 output tokens per chat). | 8K tokens/min is the binding provider constraint. In practice the token budget allows about 120 short or about 50 long-context messages per day, so it binds before the 300-request cap. |
 | D10 | `@upstash/ratelimit` timeouts are treated as **denials**. | The SDK allows requests through on timeout by default. |
 | D11 | Guest identity is a random UUID cookie signed with HMAC; the IP comes from Vercel's `x-real-ip` (via `@vercel/functions`) only when running on Vercel. | Clients can't choose their identity. Forwarded headers aren't trusted elsewhere. |
 | D12 | Production requires a same-origin `Origin` header on chat requests, and only `application/json` is accepted. | Stops other sites from spending the quota. |
 | D13 | No provider retries in production (`maxRetries: 0`); function cap of 60 s. | Retrying a 429 burns quota. Groq replies in seconds. |
 | D14 | The system prompt names the actual model and host, and forbids invented targets and deadlines. | `gpt-oss` otherwise tends to claim it's ChatGPT. Phase 1 testing showed invented "30%" targets. |
-| D15 | Instant kill switch through a Redis key (`npm run demo:off`) as well as the `PUBLIC_DEMO_ENABLED` env flag. | Lets the owner stop spending without a redeploy. |
+| D15 | Instant kill switch through a Redis key (`scripts/demo-switch.mjs`, run with production credentials from a separate env file), as well as the `PUBLIC_DEMO_ENABLED` env flag. | Lets the owner stop spending without a redeploy. |
 | D16 | Commits are authored with the GitHub noreply address. | Keeps the owner's personal email out of the public history. |
 
 ## Known limitations
 
 - Rate limiting is per guest cookie, per IP and global. A determined attacker who rotates IPs can still use up the **global** daily allowance. That denies service to others, but it can't cause unexpected charges while the Groq account stays on the free plan.
-- The token budget is an *estimate*, reserved before each request. Actual usage isn't reconciled afterwards.
+- The token budget is an *estimate* reserved before each request (calibrated against measured usage). Actual usage isn't reconciled afterwards. Daily capacity is about 120 short messages for all visitors combined, and windows reset at 00:00 UTC.
 - Conversations don't sync between devices.
 - The public site and the model can be wrong. Small models occasionally make date or arithmetic mistakes.
 - If Groq changes its free-tier limits or retires `gpt-oss-20b`, update `AI_MODEL` and the limits.
