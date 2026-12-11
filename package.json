@@ -11,13 +11,20 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "next build && playwright test",
-    "check": "npm run lint && npm run typecheck && npm run test && npm run test:e2e"
+    "check": "npm run lint && npm run typecheck && npm run test && npm run test:e2e",
+    "demo:on": "node scripts/demo-switch.mjs on",
+    "demo:off": "node scripts/demo-switch.mjs off",
+    "demo:status": "node scripts/demo-switch.mjs status"
   },
   "dependencies": {
+    "@ai-sdk/groq": "^4.0.94",
     "@ai-sdk/openai-compatible": "^3.0.104",
     "@ai-sdk/react": "^4.0.200",
     "@streamdown/code": "^2.0.1",
     "@streamdown/math": "^1.1.0",
+    "@upstash/ratelimit": "^2.2.4",
+    "@upstash/redis": "^1.41.1",
+    "@vercel/functions": "^4.0.0",
     "ai": "^7.1.4",
     "clsx": "^2.1.1",
     "katex": "^0.19.1",
@@ -45,6 +52,6 @@
   "description": "NEXORA AI — a modular, open-source AI agent platform. One intelligence. Endless possibilities.",
   "license": "MIT",
   "engines": {
-    "node": ">=20.9"
+    "node": ">=22"
   }
 }

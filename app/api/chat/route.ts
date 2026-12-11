@@ -2,7 +2,8 @@ import { describeChatError } from "@/lib/ai/errors";
 import { handleChatRequest } from "@/lib/ai/orchestration/chat";
 import { ConfigError, getEnv } from "@/lib/env";
 
-export const maxDuration = 300;
+// Groq answers in seconds; this caps cost and frees the guest lock quickly.
+export const maxDuration = 60;
 
 export async function POST(req: Request) {
   let env;

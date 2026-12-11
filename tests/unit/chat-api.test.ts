@@ -90,12 +90,15 @@ describe("POST /api/chat", () => {
     expect(text).toContain(MOCK_LABEL);
   });
 
-  it("fails closed in hosted mode until auth and rate limiting exist", async () => {
+  it("fails closed in production mode when safeguards are not configured", async () => {
     const res = await handleChatRequest(
       chatRequest(chatBody([{ role: "user", text: "hi" }])),
-      testEnv({ APP_MODE: "hosted", AI_PROVIDER: "ollama" }),
+      testEnv({ APP_MODE: "production", AI_PROVIDER: "ollama", PUBLIC_DEMO_ENABLED: "true" }),
     );
     expect(res.status).toBe(503);
+    const body = await res.json();
+    expect(body.reason).toBe("misconfigured");
+    expect(JSON.stringify(body)).not.toMatch(/REDIS|SESSION_SECRET|127\.0\.0\.1/);
   });
 
   it("reports a provider failure as a readable stream error instead of fabricating a reply", async () => {

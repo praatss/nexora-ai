@@ -3,13 +3,18 @@ import type { ServerEnv } from "@/lib/env";
 
 export type ProviderStatus = "ready" | "unreachable" | "model-missing" | "mock" | "unchecked";
 
+function isLocalOllama(env: ServerEnv) {
+  return env.AI_PROVIDER === "ollama" && !env.OLLAMA_API_KEY;
+}
+
 /**
  * Checks whether the configured model can actually be used.
  * Only Ollama is probed; hosted providers are not called (that would cost money).
  */
 export async function checkProviderStatus(env: ServerEnv): Promise<ProviderStatus> {
   if (env.AI_PROVIDER === "mock") return "mock";
-  if (env.AI_PROVIDER !== "ollama") return "unchecked";
+  // Cloud providers are not probed: that would spend quota on every page focus.
+  if (!isLocalOllama(env)) return "unchecked";
 
   try {
     const res = await fetch(`${env.OLLAMA_BASE_URL.replace(/\/+$/, "")}/api/tags`, {
@@ -42,7 +47,7 @@ export const RECOMMENDED_OLLAMA_CONTEXT = 8_192;
  * is set, and silently drops older tokens when a prompt overflows it.
  */
 export async function loadedContextLength(env: ServerEnv): Promise<number | undefined> {
-  if (env.AI_PROVIDER !== "ollama") return undefined;
+  if (!isLocalOllama(env)) return undefined;
   try {
     const res = await fetch(`${env.OLLAMA_BASE_URL.replace(/\/+$/, "")}/api/ps`, {
       signal: AbortSignal.timeout(2_000),

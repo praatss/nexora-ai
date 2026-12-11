@@ -7,7 +7,7 @@ import { ConfigError } from "@/lib/env";
  */
 export function describeChatError(error: unknown, ctx: { provider: string; modelId: string }): string {
   if (error instanceof ConfigError) {
-    return "NEXORA's server configuration is incomplete. Check the server logs and your .env.local file.";
+    return "NEXORA's server configuration is incomplete, so it can't answer right now. (Administrators: check the server logs.)";
   }
 
   const chain = errorChain(error);
@@ -27,7 +27,16 @@ export function describeChatError(error: unknown, ctx: { provider: string; model
     return "The AI provider rejected NEXORA's credentials. An administrator needs to check the server configuration.";
   }
   if (apiError?.statusCode === 429) {
-    return "The AI provider is rate-limiting requests right now. Wait a moment and try again.";
+    return "NEXORA is very busy right now — the AI provider's usage limit was reached. Please try again in a minute.";
+  }
+  if (apiError?.statusCode === 413) {
+    return "This conversation has become too long for the AI model. Please start a new conversation.";
+  }
+  if (apiError?.statusCode === 400 && /decommission|not supported|does not exist|model/.test(text)) {
+    return `The configured model "${ctx.modelId}" isn't available from the provider. An administrator needs to update the model setting.`;
+  }
+  if (apiError?.statusCode !== undefined && apiError.statusCode >= 500) {
+    return "The AI provider is having problems right now. Please try again shortly.";
   }
 
   if (/econnrefused|fetch failed|cannot connect|connect.*refused|enotfound|socket|network/.test(text)) {
@@ -44,7 +53,9 @@ function errorChain(error: unknown): Error[] {
   let current: unknown = error;
   while (current instanceof Error && chain.length < 6) {
     chain.push(current);
-    current = (current as { cause?: unknown }).cause;
+    // RetryError keeps the provider error in `lastError` rather than `cause`.
+    const next = current as { cause?: unknown; lastError?: unknown };
+    current = next.cause ?? next.lastError;
   }
   return chain;
 }

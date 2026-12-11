@@ -43,7 +43,7 @@ describe("provider resolution", () => {
     const env = parseEnv({
       AI_PROVIDER: "openai-compatible",
       HOSTED_AI_BASE_URL: "https://inference.example.com/v1",
-      HOSTED_AI_MODEL: "some-model",
+      AI_MODEL: "some-model",
       HOSTED_AI_API_KEY: "sk-super-secret",
     });
     const info = JSON.stringify(toProviderInfo(resolveProvider(env)));
@@ -52,7 +52,7 @@ describe("provider resolution", () => {
   });
 
   it("requires full credentials for the hosted provider", () => {
-    const env = parseEnv({ AI_PROVIDER: "openai-compatible", HOSTED_AI_MODEL: "x" });
+    const env = parseEnv({ AI_PROVIDER: "openai-compatible", AI_MODEL: "x" });
     expect(() => resolveProvider(env)).toThrow(ConfigError);
   });
 
