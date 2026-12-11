@@ -3,12 +3,12 @@ import { expect, test } from "@playwright/test";
 const composer = (page: import("@playwright/test").Page) => page.getByLabel("Message General Assistant");
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/");
-  await expect(page.getByRole("heading", { name: "What will you accomplish today?" })).toBeVisible();
+  await page.goto("/chat");
+  await expect(page.getByRole("heading", { name: "What will we discover today?" })).toBeVisible();
 });
 
 test("launches with branding and reports the active provider", async ({ page }) => {
-  await expect(page).toHaveTitle("NEXORA AI");
+  await expect(page).toHaveTitle("Chat · NEXORA AI");
   await expect(page.getByTestId("model-status")).toContainText("Mock provider");
 });
 
@@ -81,11 +81,11 @@ test("renames and deletes a conversation", async ({ page }) => {
   await page.getByRole("menuitem", { name: "Delete" }).click();
   await page.getByRole("menuitem", { name: "Click again to delete" }).click();
   await expect(nav.getByRole("button", { name: "Renamed chat", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "What will you accomplish today?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What will we discover today?" })).toBeVisible();
 });
 
 test("does not ship server configuration to the browser", async ({ page, request }) => {
-  const html = await (await request.get("/")).text();
+  const html = (await (await request.get("/")).text()) + (await (await request.get("/chat")).text());
   const scripts = await page.locator("script[src]").evaluateAll((els) => els.map((e) => (e as HTMLScriptElement).src));
   const bodies = await Promise.all(scripts.map(async (src) => (await request.get(src)).text()));
   for (const body of [html, ...bodies]) {

@@ -4,7 +4,7 @@ import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { AlertTriangle, RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { LogoMark } from "@/components/brand/logo";
+import { LogoTile } from "@/components/brand/logo";
 import { generalAssistant } from "@/lib/ai/agents/profiles";
 import type { ProviderHealth } from "@/lib/hooks/use-provider-status";
 import { conversationStore } from "@/lib/storage/conversation-store";
@@ -25,7 +25,7 @@ export function readableError(error: Error): string {
     /* not JSON */
   }
   if (/failed to fetch|networkerror|load failed/i.test(error.message)) {
-    return "Couldn't reach the NEXORA server. Check that `npm run dev` is still running, then retry.";
+    return "Couldn't reach NEXORA. Check your internet connection and try again.";
   }
   return error.message || "Something went wrong. Please retry.";
 }
@@ -95,11 +95,7 @@ export function ChatSession({ conversationId, health, onResponseSettled }: ChatS
   };
 
   const modelBlocked = health.status === "unreachable" || health.status === "model-missing";
-  const capabilityNote = health.provider?.isMock
-    ? "Mock provider — responses are not AI"
-    : health.provider
-      ? `${health.provider.modelId} · conversation only`
-      : "Conversation only";
+  const capabilityNote = health.provider?.isMock ? "Mock provider — responses are not AI" : "Conversation only · no web access";
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -112,9 +108,9 @@ export function ChatSession({ conversationId, health, onResponseSettled }: ChatS
         className="scrollbar-thin flex min-h-0 flex-1 flex-col overflow-y-auto"
       >
         {messages.length === 0 ? (
-          <Welcome onPick={(prompt) => setInput(prompt)} />
+          <Welcome onPick={send} />
         ) : (
-          <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8" aria-live="polite">
+          <div className="mx-auto flex w-full max-w-3xl flex-col gap-7 px-4 py-6 sm:py-10" aria-live="polite">
             {messages.map((m, i) => (
               <Message
                 key={m.id}
@@ -135,9 +131,14 @@ export function ChatSession({ conversationId, health, onResponseSettled }: ChatS
 
             {waitingForText && (
               <div className="flex items-center gap-3" role="status" data-testid="thinking-indicator">
-                <LogoMark className="size-7 shrink-0 animate-pulse" />
-                <span className="text-sm text-muted-foreground">
-                  Thinking<span className="inline-block w-4 animate-pulse">…</span>
+                <LogoTile className="size-7 animate-pulse" />
+                <span className="flex items-center gap-1 text-sm text-muted-foreground">
+                  Thinking
+                  <span className="flex gap-0.5" aria-hidden="true">
+                    <span className="size-1 animate-bounce rounded-full bg-current [animation-delay:-0.3s]" />
+                    <span className="size-1 animate-bounce rounded-full bg-current [animation-delay:-0.15s]" />
+                    <span className="size-1 animate-bounce rounded-full bg-current" />
+                  </span>
                 </span>
               </div>
             )}
@@ -169,7 +170,12 @@ export function ChatSession({ conversationId, health, onResponseSettled }: ChatS
         )}
       </div>
 
-      <div className="px-3 pb-3 sm:px-4 sm:pb-4">
+      <div className="px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4 sm:pb-4">
+        {health.status === "disabled" && (
+          <p role="status" className="mx-auto mb-2 max-w-3xl rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs">
+            NEXORA&apos;s public demo is switched off at the moment, so new messages won&apos;t be answered. Please check back later.
+          </p>
+        )}
         {modelBlocked && (
           <p role="status" className="mx-auto mb-2 max-w-3xl rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs">
             {health.status === "unreachable"

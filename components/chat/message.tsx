@@ -6,7 +6,7 @@ import type { UIMessage } from "ai";
 import { Check, Copy, Pencil, RefreshCw } from "lucide-react";
 import { memo, useState } from "react";
 import { Streamdown } from "streamdown";
-import { LogoMark } from "@/components/brand/logo";
+import { LogoTile } from "@/components/brand/logo";
 import { messageText } from "@/lib/storage/conversations";
 import { cn, copyToClipboard } from "@/lib/utils";
 
@@ -36,7 +36,7 @@ function IconButton({
       onClick={onClick}
       aria-label={label}
       title={label}
-      className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+      className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:p-1.5"
     >
       {children}
     </button>
@@ -108,10 +108,10 @@ function UserMessage({ message, canAct, onEdit }: Pick<MessageProps, "message" |
 
   return (
     <div className="group flex flex-col items-end gap-1" data-testid="user-message">
-      <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-surface-raised px-4 py-2.5 text-[15px] leading-relaxed">
+      <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md border border-border/60 bg-surface-raised px-4 py-2.5 text-[15px] leading-relaxed [overflow-wrap:anywhere]">
         {text}
       </div>
-      <div className="flex opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+      <div className="flex opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100">
         <CopyButton text={text} />
         {canAct && (
           <IconButton
@@ -152,7 +152,7 @@ function AssistantMessage({
 
   return (
     <div className="group flex gap-3" data-testid="assistant-message">
-      <LogoMark className="mt-0.5 size-7 shrink-0" />
+      <LogoTile className="mt-0.5 size-7" />
       <div className="min-w-0 flex-1">
         {text && (
           <div className="prose-nexora text-[15px] leading-relaxed">
@@ -173,7 +173,7 @@ function AssistantMessage({
           <div
             className={cn(
               "mt-1 flex transition-opacity",
-              isLastAssistant ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100",
+              isLastAssistant ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100",
             )}
           >
             {text && <CopyButton text={text} />}

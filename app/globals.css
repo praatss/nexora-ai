@@ -16,47 +16,58 @@
 :root,
 .dark {
   color-scheme: dark;
-  --background: oklch(0.16 0.012 265);        /* deep charcoal */
-  --foreground: oklch(0.95 0.01 265);
-  --surface: oklch(0.2 0.025 265);            /* dark navy */
-  --surface-raised: oklch(0.24 0.03 268);
+  --background: #08090f;
+  --foreground: #f4f5fa;
+  --surface: #10121b;
+  --surface-raised: #181b27;
   --card: var(--surface);
   --card-foreground: var(--foreground);
-  --muted: oklch(0.26 0.025 266);
-  --muted-foreground: oklch(0.72 0.025 265);
-  --border: oklch(0.32 0.03 268);
-  --input: oklch(0.32 0.03 268);
-  --primary: oklch(0.66 0.19 285);            /* indigo-violet accent */
-  --primary-foreground: oklch(0.99 0 0);
-  --accent: oklch(0.72 0.16 300);
-  --ring: oklch(0.7 0.17 285);
-  --danger: oklch(0.7 0.18 25);
-  --success: oklch(0.75 0.15 155);
-  --warning: oklch(0.8 0.14 80);
-  --brand-gradient: linear-gradient(135deg, oklch(0.66 0.19 280), oklch(0.7 0.18 310));
-  --radius: 0.75rem;
+  --muted: #1d2030;
+  --muted-foreground: #9da4b8;
+  --border: #282c3a;
+  --input: #282c3a;
+  --primary: #8175ff;
+  --primary-foreground: #ffffff;
+  --accent: #a78bfa;
+  --ring: #9a90ff;
+  --danger: #f27a7a;
+  --success: #4ade80;
+  --warning: #f5c26b;
+  --brand-gradient: linear-gradient(135deg, #8175ff 0%, #a78bfa 55%, #c4b5fd 100%);
+  /* Darker variant for surfaces carrying white text (WCAG AA ≥ 4.7:1). */
+  --button-gradient: linear-gradient(135deg, #6a5cf2 0%, #7650e6 100%);
+  --aurora-1: rgb(129 117 255 / 0.22);
+  --aurora-2: rgb(167 139 250 / 0.14);
+  --aurora-3: rgb(56 189 248 / 0.07);
+  --shadow-soft: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 20px 50px -20px rgb(0 0 0 / 0.6);
+  --radius: 0.875rem;
 }
 
 .light {
   color-scheme: light;
-  --background: oklch(0.985 0.004 265);
-  --foreground: oklch(0.2 0.02 265);
-  --surface: oklch(1 0 0);
-  --surface-raised: oklch(0.97 0.008 265);
+  --background: #f7f7fb;
+  --foreground: #14151f;
+  --surface: #ffffff;
+  --surface-raised: #f1f1f8;
   --card: var(--surface);
   --card-foreground: var(--foreground);
-  --muted: oklch(0.95 0.01 265);
-  --muted-foreground: oklch(0.48 0.03 265);
-  --border: oklch(0.9 0.012 265);
-  --input: oklch(0.9 0.012 265);
-  --primary: oklch(0.52 0.2 285);
-  --primary-foreground: oklch(0.99 0 0);
-  --accent: oklch(0.56 0.2 305);
-  --ring: oklch(0.55 0.2 285);
-  --danger: oklch(0.55 0.2 25);
-  --success: oklch(0.55 0.15 155);
-  --warning: oklch(0.6 0.14 70);
-  --brand-gradient: linear-gradient(135deg, oklch(0.52 0.2 280), oklch(0.56 0.2 310));
+  --muted: #ececf4;
+  --muted-foreground: #565c70;
+  --border: #e1e2ec;
+  --input: #d9dae6;
+  --primary: #5b4fe0;
+  --primary-foreground: #ffffff;
+  --accent: #7c5cdb;
+  --ring: #5b4fe0;
+  --danger: #c43d3d;
+  --success: #15803d;
+  --warning: #a16207;
+  --brand-gradient: linear-gradient(135deg, #5b4fe0 0%, #7c5cdb 60%, #9b7cf0 100%);
+  --button-gradient: linear-gradient(135deg, #5b4fe0 0%, #7c5cdb 100%);
+  --aurora-1: rgb(91 79 224 / 0.12);
+  --aurora-2: rgb(124 92 219 / 0.08);
+  --aurora-3: rgb(14 165 233 / 0.05);
+  --shadow-soft: 0 1px 2px rgb(20 21 31 / 0.04), 0 18px 40px -24px rgb(20 21 31 / 0.18);
 }
 
 @theme inline {
@@ -82,33 +93,19 @@
   --radius-lg: var(--radius);
 }
 
-html,
-body {
-  height: 100%;
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.brand-gradient {
-  background-image: var(--brand-gradient);
-}
-
-.brand-gradient-text {
-  background-image: var(--brand-gradient);
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
-}
-
-/* Soft glow behind the welcome screen. */
-.welcome-glow {
-  background:
-    radial-gradient(60% 50% at 50% 0%, color-mix(in oklch, var(--primary) 22%, transparent), transparent 70%),
-    radial-gradient(40% 40% at 80% 20%, color-mix(in oklch, var(--accent) 12%, transparent), transparent 70%);
+::selection {
+  background: color-mix(in oklab, var(--primary) 35%, transparent);
 }
 
 @layer base {
@@ -118,11 +115,132 @@ body {
   }
 }
 
+@layer components {
+  .brand-gradient {
+    background-image: var(--button-gradient);
+  }
+
+  .brand-gradient-text {
+    background-image: var(--brand-gradient);
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+  }
+
+  /* Soft aurora wash used behind hero and welcome screens. */
+  .aurora {
+    background:
+      radial-gradient(50% 60% at 20% 0%, var(--aurora-1), transparent 70%),
+      radial-gradient(40% 50% at 85% 10%, var(--aurora-2), transparent 70%),
+      radial-gradient(60% 40% at 50% 100%, var(--aurora-3), transparent 70%);
+  }
+
+  /* Fine dot grid that fades out towards the edges. */
+  .grid-fade {
+    background-image: radial-gradient(color-mix(in oklab, var(--foreground) 14%, transparent) 1px, transparent 1px);
+    background-size: 22px 22px;
+    mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, black, transparent 75%);
+  }
+
+  .card {
+    border: 1px solid var(--border);
+    background: color-mix(in oklab, var(--surface) 88%, transparent);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-soft);
+  }
+
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 9999px;
+    background-image: var(--button-gradient);
+    color: var(--primary-foreground);
+    font-weight: 500;
+    box-shadow: 0 8px 24px -10px color-mix(in oklab, var(--primary) 70%, transparent);
+    transition:
+      transform 150ms ease,
+      box-shadow 150ms ease,
+      filter 150ms ease;
+  }
+  .btn-primary:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.06);
+    box-shadow: 0 12px 30px -10px color-mix(in oklab, var(--primary) 80%, transparent);
+  }
+
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 9999px;
+    border: 1px solid var(--border);
+    background: color-mix(in oklab, var(--surface) 80%, transparent);
+    font-weight: 500;
+    transition:
+      border-color 150ms ease,
+      background-color 150ms ease;
+  }
+  .btn-secondary:hover {
+    border-color: color-mix(in oklab, var(--primary) 55%, var(--border));
+    background: var(--surface-raised);
+  }
+}
+
+/* Intelligence orb (landing hero). Purely decorative. */
+@keyframes orbit-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes orb-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+}
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.orbit-slow {
+  animation: orbit-spin 60s linear infinite;
+  transform-origin: center;
+}
+.orbit-medium {
+  animation: orbit-spin 38s linear infinite reverse;
+  transform-origin: center;
+}
+.orb-core {
+  animation: orb-breathe 6s ease-in-out infinite;
+  transform-origin: center;
+}
+.fade-up {
+  animation: fade-up 500ms ease-out both;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }

@@ -4,23 +4,28 @@ import {
   Check,
   Download,
   FileText,
+  Home,
   MessageSquare,
-  Moon,
   MoreHorizontal,
   PanelLeftClose,
   Pencil,
   Plus,
-  Sun,
+  Search,
+  Settings,
   Trash2,
   X,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { Github } from "@/components/brand/github-icon";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Logo } from "@/components/brand/logo";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { appConfig } from "@/config/app.config";
-import type { ProviderHealth } from "@/lib/hooks/use-provider-status";
 import { conversationStore, useConversations } from "@/lib/storage/conversation-store";
 import { MAX_TITLE_LENGTH, toMarkdown, toPlainText, type ConversationSummary } from "@/lib/storage/conversations";
 import { cn, downloadFile, slugify } from "@/lib/utils";
+import { SettingsDialog } from "./settings-dialog";
+import type { ProviderHealth } from "@/lib/hooks/use-provider-status";
 
 interface SidebarProps {
   activeId: string;
@@ -29,8 +34,6 @@ interface SidebarProps {
   onDeleted: (id: string) => void;
   onClose: () => void;
   health: ProviderHealth;
-  theme: "dark" | "light";
-  onToggleTheme: () => void;
 }
 
 function exportConversation(id: string, format: "md" | "txt") {
@@ -66,8 +69,13 @@ function ConversationItem({
         setConfirmDelete(false);
       }
     };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false);
     document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", onKey);
+    };
   }, [menuOpen]);
 
   if (renaming) {
@@ -89,7 +97,7 @@ function ConversationItem({
           maxLength={MAX_TITLE_LENGTH}
           onChange={(e) => setTitle(e.target.value)}
           onKeyDown={(e) => e.key === "Escape" && setRenaming(false)}
-          className="min-w-0 flex-1 bg-transparent py-1 text-sm outline-none"
+          className="min-w-0 flex-1 bg-transparent py-1 text-sm outline-none focus-visible:outline-none"
           autoFocus
         />
         <button type="submit" aria-label="Save title" className="rounded p-1 hover:bg-surface">
@@ -109,27 +117,28 @@ function ConversationItem({
         onClick={onSelect}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "flex w-full items-center gap-2 rounded-lg px-2.5 py-2 pr-8 text-left text-sm transition-colors",
+          "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 pr-9 text-left text-sm transition-colors",
           active ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
         )}
       >
-        <MessageSquare className="size-3.5 shrink-0 opacity-60" aria-hidden="true" />
+        <MessageSquare className={cn("size-3.5 shrink-0", active ? "text-primary" : "opacity-60")} aria-hidden="true" />
         <span className="truncate">{conversation.title}</span>
       </button>
       <button
         type="button"
         aria-label={`Options for ${conversation.title}`}
         aria-expanded={menuOpen}
+        aria-haspopup="menu"
         onClick={() => setMenuOpen((v) => !v)}
         className={cn(
-          "absolute top-1/2 right-1 -translate-y-1/2 rounded-md p-1 text-muted-foreground hover:bg-surface hover:text-foreground",
-          menuOpen || active ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus:opacity-100",
+          "absolute top-1/2 right-1 -translate-y-1/2 rounded-md p-1.5 text-muted-foreground hover:bg-surface hover:text-foreground",
+          menuOpen || active ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus:opacity-100 [@media(hover:none)]:opacity-100",
         )}
       >
         <MoreHorizontal className="size-4" />
       </button>
       {menuOpen && (
-        <div role="menu" className="absolute top-full right-0 z-20 mt-1 w-48 rounded-xl border border-border bg-surface-raised p-1 shadow-xl">
+        <div role="menu" className="card absolute top-full right-0 z-20 mt-1 w-52 p-1">
           <MenuItem icon={Pencil} onClick={() => { setTitle(conversation.title); setRenaming(true); setMenuOpen(false); }}>
             Rename
           </MenuItem>
@@ -173,10 +182,7 @@ function MenuItem({
       type="button"
       role="menuitem"
       onClick={onClick}
-      className={cn(
-        "flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-muted",
-        danger && "text-danger",
-      )}
+      className={cn("flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-muted", danger && "text-danger")}
     >
       <Icon className="size-4" aria-hidden="true" />
       {children}
@@ -184,88 +190,85 @@ function MenuItem({
   );
 }
 
-function StatusBadge({ health }: { health: ProviderHealth }) {
-  const map: Record<ProviderHealth["status"], { color: string; text: string }> = {
-    ready: { color: "bg-success", text: "Model ready" },
-    mock: { color: "bg-warning", text: "Mock provider (not AI)" },
-    unchecked: { color: "bg-muted-foreground", text: "Hosted model" },
-    unreachable: { color: "bg-danger", text: "Ollama not reachable" },
-    "model-missing": { color: "bg-danger", text: "Model not installed" },
-    misconfigured: { color: "bg-danger", text: "Configuration error" },
-    loading: { color: "bg-muted-foreground animate-pulse", text: "Checking model…" },
-  };
-  const { color, text } = map[health.status];
-  return (
-    <div className="flex items-center gap-2.5 rounded-lg border border-border px-3 py-2" data-testid="model-status">
-      <span className={cn("size-2 shrink-0 rounded-full", color)} aria-hidden="true" />
-      <div className="min-w-0 text-xs">
-        <p className="font-medium">{text}</p>
-        {health.provider && (
-          <p className="truncate text-muted-foreground">
-            {health.provider.label} · {health.provider.modelId}
-          </p>
-        )}
-      </div>
-    </div>
-  );
-}
+const iconButton =
+  "inline-flex size-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground";
 
-export function Sidebar({ activeId, onSelect, onNew, onDeleted, onClose, health, theme, onToggleTheme }: SidebarProps) {
+export function Sidebar({ activeId, onSelect, onNew, onDeleted, onClose, health }: SidebarProps) {
   const conversations = useConversations();
+  const [query, setQuery] = useState("");
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return q ? conversations.filter((c) => c.title.toLowerCase().includes(q)) : conversations;
+  }, [conversations, query]);
 
   return (
-    <nav aria-label="Conversations" className="flex h-full w-72 flex-col border-r border-border bg-surface/60">
+    <nav aria-label="Conversations" className="flex h-full w-[17.5rem] flex-col border-r border-border bg-surface">
       <div className="flex items-center justify-between px-4 pt-4 pb-3">
-        <Logo />
-        <button type="button" onClick={onClose} aria-label="Hide sidebar" className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+        <Link href="/" aria-label={`${appConfig.name} home`} className="rounded-lg">
+          <Logo />
+        </Link>
+        <button type="button" onClick={onClose} aria-label="Hide sidebar" className={iconButton}>
           <PanelLeftClose className="size-4.5" />
         </button>
       </div>
 
-      <div className="px-3">
-        <button
-          type="button"
-          onClick={onNew}
-          className="flex w-full items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2.5 text-sm font-medium transition-colors hover:border-primary/50 hover:bg-muted"
-        >
+      <div className="space-y-2 px-3">
+        <button type="button" onClick={onNew} className="btn-primary h-10 w-full rounded-xl text-sm">
           <Plus className="size-4" /> New conversation
         </button>
+        {conversations.length > 0 && (
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <label htmlFor="conversation-search" className="sr-only">
+              Search conversations
+            </label>
+            <input
+              id="conversation-search"
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search conversations"
+              className="h-9 w-full rounded-lg border border-border bg-background/60 pr-3 pl-8 text-sm placeholder:text-muted-foreground focus-visible:border-primary/60 focus-visible:outline-none"
+            />
+          </div>
+        )}
       </div>
 
       <div className="scrollbar-thin mt-4 min-h-0 flex-1 overflow-y-auto px-3">
         <p className="px-2.5 pb-1.5 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">History</p>
         {conversations.length === 0 ? (
-          <p className="px-2.5 py-2 text-xs text-muted-foreground">Your conversations will appear here. They&apos;re stored only in this browser.</p>
+          <p className="px-2.5 py-2 text-xs leading-relaxed text-muted-foreground">
+            Your conversations will appear here. They&apos;re saved only in this browser.
+          </p>
+        ) : filtered.length === 0 ? (
+          <p className="px-2.5 py-2 text-xs text-muted-foreground">No conversations match &ldquo;{query}&rdquo;.</p>
         ) : (
           <ul className="flex flex-col gap-0.5 pb-2">
-            {conversations.map((c) => (
+            {filtered.map((c) => (
               <li key={c.id}>
-                <ConversationItem
-                  conversation={c}
-                  active={c.id === activeId}
-                  onSelect={() => onSelect(c.id)}
-                  onDeleted={() => onDeleted(c.id)}
-                />
+                <ConversationItem conversation={c} active={c.id === activeId} onSelect={() => onSelect(c.id)} onDeleted={() => onDeleted(c.id)} />
               </li>
             ))}
           </ul>
         )}
       </div>
 
-      <div className="flex flex-col gap-2 border-t border-border p-3">
-        <StatusBadge health={health} />
-        <div className="flex items-center justify-between px-1">
-          <span className="text-[11px] text-muted-foreground">{appConfig.tagline}</span>
-          <button
-            type="button"
-            onClick={onToggleTheme}
-            aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
-            className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
-          </button>
+      <div className="flex items-center justify-between border-t border-border px-3 py-2.5">
+        <div className="flex items-center gap-0.5">
+          <Link href="/" aria-label="Home" title="Home" className={iconButton}>
+            <Home className="size-4" />
+          </Link>
+          <a href={appConfig.repositoryUrl} target="_blank" rel="noreferrer" aria-label="NEXORA on GitHub" title="GitHub" className={iconButton}>
+            <Github className="size-4" />
+          </a>
+          <ThemeToggle />
         </div>
+        <button type="button" onClick={() => setSettingsOpen(true)} aria-label="Settings" title="Settings" className={iconButton}>
+          <Settings className="size-4" />
+        </button>
       </div>
+      <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} health={health} onClearedAll={() => onDeleted(activeId)} />
     </nav>
   );
 }

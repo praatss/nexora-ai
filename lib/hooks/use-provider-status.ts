@@ -4,13 +4,14 @@ import { useCallback, useEffect, useState } from "react";
 
 export interface ProviderHealth {
   mode?: "local" | "hosted";
-  status: "ready" | "unreachable" | "model-missing" | "mock" | "unchecked" | "misconfigured" | "loading";
+  status: "ready" | "unreachable" | "model-missing" | "mock" | "unchecked" | "disabled" | "misconfigured" | "loading";
   /** Context window Ollama allocated, known only while the model is loaded. */
   contextLength?: number;
   contextWarning?: boolean;
   provider?: {
     id: string;
     label: string;
+    host: string;
     modelId: string;
     isMock: boolean;
     capabilities: { streaming: boolean; tools: boolean; vision: boolean };

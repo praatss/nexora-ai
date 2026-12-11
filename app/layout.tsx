@@ -13,13 +13,35 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+// Absolute base URL for social previews: Vercel provides the production domain at build time.
+const siteUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : "http://localhost:3000";
+
 export const metadata: Metadata = {
-  title: appConfig.name,
-  description: `${appConfig.tagline} ${appConfig.description}`,
+  metadataBase: new URL(siteUrl),
+  title: { default: `${appConfig.name} — ${appConfig.tagline}`, template: `%s · ${appConfig.name}` },
+  description: appConfig.description,
+  applicationName: appConfig.name,
+  openGraph: {
+    type: "website",
+    siteName: appConfig.name,
+    title: `${appConfig.name} — ${appConfig.tagline}`,
+    description: appConfig.description,
+  },
+  twitter: { card: "summary_large_image", title: appConfig.name, description: appConfig.tagline },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#14151c",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  // Shrinks the layout (not just the visual viewport) when the mobile keyboard opens.
+  interactiveWidget: "resizes-content",
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#08090f" },
+    { media: "(prefers-color-scheme: light)", color: "#f7f7fb" },
+  ],
 };
 
 // Applies the saved theme before first paint to avoid a flash of the wrong theme.
@@ -29,13 +51,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang={appConfig.defaultLocale}
-      className={`dark ${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`dark ${geistSans.variable} ${geistMono.variable} antialiased`}
       suppressHydrationWarning
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className="h-full overflow-hidden">{children}</body>
+      <body className="min-h-dvh">{children}</body>
     </html>
   );
 }

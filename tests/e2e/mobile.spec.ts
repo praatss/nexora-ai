@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 test("is usable on a phone-sized screen", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.getByRole("heading", { name: "What will you accomplish today?" })).toBeVisible();
+  await page.goto("/chat");
+  await expect(page.getByRole("heading", { name: "What will we discover today?" })).toBeVisible();
   // Sidebar starts hidden on mobile and opens as a drawer.
   await expect(page.getByRole("navigation", { name: "Conversations" })).not.toBeInViewport();
   await page.getByRole("button", { name: "Show sidebar" }).click();
